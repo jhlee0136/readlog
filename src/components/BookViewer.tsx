@@ -1,0 +1,213 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+import type { Reading, Visibility } from '../types';
+import { KDC_CLASSES, VISIBILITY, todayStr, uid } from '../lib';
+import QuoteScanner from './QuoteScanner';
+
+interface Props {
+  reading: Reading;
+  onClose: () => void;
+  onUpdate: (patch: Partial<Reading>) => void;
+  onDelete: () => void;
+  readOnly?: boolean; // 다른 사람의 기록을 볼 때
+  ownerName?: string;
+  showVisibility?: boolean; // 로그인 모드에서만 공개 범위 선택
+}
+
+// 책장에서 꺼내짐(pull) → 표지가 정면으로(cover) → 표지와 속지가 차례로 넘어가며 펼쳐짐(open)
+type Stage = 'pull' | 'cover' | 'open';
+
+const LEAVES = [0, 1, 2, 3, 4]; // 넘어가는 속지 수 (마지막 장 뒷면이 정보 페이지)
+
+export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, readOnly, ownerName, showVisibility }: Props) {
+  const [stage, setStage] = useState<Stage>('pull');
+  const [quote, setQuote] = useState('');
+  const [page, setPage] = useState('');
+  const [imgOk, setImgOk] = useState(true);
+  const [scan, setScan] = useState(false);
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setStage('cover'), 40);
+    const t2 = setTimeout(() => setStage('open'), 900);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', esc);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      window.removeEventListener('keydown', esc);
+    };
+  }, [onClose]);
+
+  const addQuote = () => {
+    const text = quote.trim();
+    if (!text) return;
+    onUpdate({
+      quotes: [...r.quotes, { id: uid(), text, page: page ? Number(page) : undefined, createdAt: todayStr() }],
+    });
+    setQuote('');
+    setPage('');
+  };
+
+  const kdcLabel = KDC_CLASSES.find((c) => c.code === r.kdc);
+
+  const info = (
+    <>
+      <h3>{r.title}</h3>
+      <p className="muted">{r.author}{r.pages ? ` · ${r.pages}쪽` : ''}</p>
+      <p className="dates">
+        {ownerName ? `${ownerName}님의 기록 · ` : ''}
+        {r.startDate} → {r.endDate ?? '읽는 중'}
+      </p>
+
+      {readOnly ? (
+        kdcLabel && <p className="dates">{kdcLabel.code} {kdcLabel.name}</p>
+      ) : (
+        <>
+          <select
+            className="kdc"
+            value={kdcLabel ? r.kdc : ''}
+            onChange={(e) => onUpdate({ kdc: e.target.value || undefined })}
+            aria-label="분류"
+          >
+            <option value="">분류 없음 (미분류)</option>
+            {KDC_CLASSES.map((c) => (
+              <option key={c.code} value={c.code}>{c.code} {c.name}</option>
+            ))}
+          </select>
+          {showVisibility && (
+            <select
+              className="kdc"
+              value={r.visibility ?? 'private'}
+              onChange={(e) => onUpdate({ visibility: e.target.value as Visibility })}
+              aria-label="공개 범위"
+            >
+              {VISIBILITY.map((v) => (
+                <option key={v.value} value={v.value}>{v.label}</option>
+              ))}
+            </select>
+          )}
+        </>
+      )}
+
+      {r.endDate ? (
+        <>
+          <div className="stars" aria-label="별점">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                className={(r.rating ?? 0) >= n ? 'on' : ''}
+                disabled={readOnly}
+                onClick={() => onUpdate({ rating: n })}
+                aria-label={`${n}점`}
+              >
+                ★
+              </button>
+            ))}
+          </div>
+          {readOnly ? (
+            <p className="review">{r.review || '남긴 감상이 없어요.'}</p>
+          ) : (
+            <textarea
+              value={r.review ?? ''}
+              onChange={(e) => onUpdate({ review: e.target.value })}
+              placeholder="짧은 감상을 남겨보세요"
+              rows={5}
+            />
+          )}
+        </>
+      ) : readOnly ? (
+        <p className="muted">읽는 중이에요.</p>
+      ) : (
+        <button className="primary" onClick={() => onUpdate({ endDate: todayStr() })}>
+          오늘 다 읽었어요
+        </button>
+      )}
+
+      {!readOnly && (
+        <button className="link danger" onClick={() => confirm('이 기록을 삭제할까요?') && onDelete()}>
+          기록 삭제
+        </button>
+      )}
+    </>
+  );
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="stage" onClick={(e) => e.stopPropagation()}>
+        <div className={`book ${stage}`}>
+          {/* 맨 아래: 오른쪽 페이지(글귀) */}
+          <div className="page right">
+            <h3>{readOnly ? '남긴 글귀' : '기록한 글귀'}</h3>
+            <ul className="quotes">
+              {r.quotes.length === 0 && <li className="muted">아직 남긴 글귀가 없어요.</li>}
+              {r.quotes.map((q) => (
+                <li key={q.id}>
+                  <blockquote>{q.text}</blockquote>
+                  <div className="qmeta">
+                    {q.page ? `p.${q.page}` : <span />}
+                    {!readOnly && (
+                      <button className="link" onClick={() => onUpdate({ quotes: r.quotes.filter((x) => x.id !== q.id) })}>
+                        삭제
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {!readOnly && (
+              <div className="qadd">
+                <textarea
+                  value={quote}
+                  onChange={(e) => setQuote(e.target.value)}
+                  placeholder="마음에 든 글귀를 입력하세요"
+                  rows={3}
+                />
+                <div className="qrow">
+                  <input type="number" min={1} value={page} onChange={(e) => setPage(e.target.value)} placeholder="쪽" />
+                  <button className="ghost" onClick={() => setScan(true)}>📷 사진으로</button>
+                  <button className="primary" onClick={addQuote}>글귀 저장</button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 넘어가는 속지들: 먼저 넘어가는 장이 아래, 마지막 장 뒷면이 정보 페이지 */}
+          {LEAVES.map((i) => (
+            <div key={i} className="leaf" style={{ ['--i' as string]: i } as CSSProperties}>
+              <div className="face lf" />
+              {i === LEAVES.length - 1 ? (
+                <div className="face back page left">{info}</div>
+              ) : (
+                <div className="face back lb" />
+              )}
+            </div>
+          ))}
+
+          {/* 표지 */}
+          <div className="cover">
+            <div className="face front">
+              {imgOk && r.cover ? (
+                <img src={r.cover} alt={r.title} onError={() => setImgOk(false)} />
+              ) : (
+                <div className="nocover">
+                  <strong>{r.title}</strong>
+                  <span>{r.author}</span>
+                </div>
+              )}
+            </div>
+            <div className="face back endpaper" />
+          </div>
+        </div>
+        <button className="close" onClick={onClose} aria-label="닫기">×</button>
+        {scan && (
+          <QuoteScanner
+            onClose={() => setScan(false)}
+            onUse={(t) => {
+              setQuote((q) => (q ? `${q} ${t}` : t));
+              setScan(false);
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

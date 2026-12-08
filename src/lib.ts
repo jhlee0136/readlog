@@ -1,0 +1,112 @@
+import type { Reading } from './types';
+
+// ---------- 날짜 ----------
+export const todayStr = () => toStr(new Date());
+
+export function toStr(d: Date) {
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+export function parse(s: string) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+
+export function addDays(s: string, n: number) {
+  const d = parse(s);
+  d.setDate(d.getDate() + n);
+  return toStr(d);
+}
+
+export function diffDays(a: string, b: string) {
+  return Math.round((parse(b).getTime() - parse(a).getTime()) / 86400000);
+}
+
+export const yearOf = (r: Reading) => Number((r.endDate ?? r.startDate).slice(0, 4));
+
+// ---------- 책 정보 (네이버 + 국립중앙도서관, /api/book 서버 함수 경유) ----------
+export interface BookMeta {
+  title: string;
+  author: string;
+  pages: number | null;
+  cover: string;
+  kdc: string;
+  source: 'naver' | 'kakao' | 'nl';
+}
+
+export type LookupResult =
+  | { ok: true; book: BookMeta }
+  | { ok: false; reason: 'not_found' | 'no_key' | 'error' };
+
+export async function lookupIsbn(isbn: string): Promise<LookupResult> {
+  try {
+    const res = await fetch(`/api/book?isbn=${isbn}`);
+    if (res.ok) return { ok: true, book: await res.json() };
+    const { error } = await res.json().catch(() => ({ error: '' }));
+    return { ok: false, reason: error === 'not_found' ? 'not_found' : error === 'no_key' ? 'no_key' : 'error' };
+  } catch {
+    return { ok: false, reason: 'error' };
+  }
+}
+
+// ---------- 책등 스타일 (ISBN으로 결정되는 색/크기) ----------
+// 채도를 낮춘 북유럽 톤 (배경색, 글자색)
+const SPINE_COLORS: [string, string][] = [
+  ['#7d9183', '#fff'], ['#a9bccb', '#26292b'], ['#dcc3a4', '#26292b'], ['#b9674c', '#fff'],
+  ['#44505c', '#fff'], ['#e8dbb2', '#26292b'], ['#968aa3', '#fff'], ['#31504b', '#fff'],
+  ['#d6cec1', '#26292b'], ['#9c4f40', '#fff'],
+];
+
+function hash(s: string) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+export function spineStyle(r: Reading) {
+  const h = hash(r.isbn || r.title);
+  const pages = r.pages ?? 250;
+  return {
+    color: SPINE_COLORS[h % SPINE_COLORS.length][0],
+    ink: SPINE_COLORS[h % SPINE_COLORS.length][1],
+    variant: (h >> 4) % 4,
+    width: Math.max(34, Math.min(64, Math.round(pages / 9))),
+    height: 170 + (h % 5) * 12,
+  };
+}
+
+export const uid = () => crypto.randomUUID();
+
+export const VISIBILITY = [
+  { value: 'private', label: '비공개' },
+  { value: 'followers', label: '팔로워에게 공개' },
+  { value: 'public', label: '전체 공개' },
+] as const;
+
+// ---------- 도서관 분류 (한국십진분류 KDC 주류) ----------
+export const KDC_CLASSES = [
+  { code: '000', name: '총류' },
+  { code: '100', name: '철학' },
+  { code: '200', name: '종교' },
+  { code: '300', name: '사회과학' },
+  { code: '400', name: '자연과학' },
+  { code: '500', name: '기술과학' },
+  { code: '600', name: '예술' },
+  { code: '700', name: '언어' },
+  { code: '800', name: '문학' },
+  { code: '900', name: '역사' },
+];
+
+// ---------- 사용자 ID(handle) ----------
+const RESERVED = ['admin', 'root', 'support', 'readlog', 'api', 'me', 'null', 'undefined', 'settings', 'explore', 'login'];
+
+/** 문제가 없으면 빈 문자열, 있으면 안내 문구 (DB 제약과 같은 규칙) */
+export function validateHandle(h: string): string {
+  if (h.length < 3 || h.length > 20) return '3~20자로 입력해 주세요.';
+  if (!/^[a-z0-9_.]+$/.test(h)) return '영문 소문자, 숫자, _ 와 . 만 쓸 수 있어요.';
+  if (h.startsWith('user_')) return '"user_"로 시작하는 ID는 쓸 수 없어요.';
+  if (RESERVED.includes(h)) return '사용할 수 없는 ID예요.';
+  return '';
+}
