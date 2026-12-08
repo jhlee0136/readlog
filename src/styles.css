@@ -355,7 +355,7 @@ body::before {
 .shot { display: flex; flex-direction: column; gap: 10px; }
 .shot[hidden] { display: none; }
 .shotwrap { position: relative; touch-action: none; cursor: crosshair; line-height: 0; border-radius: 4px; overflow: hidden; background: #222; }
-.shotwrap canvas { width: 100%; height: auto; max-height: 52vh; object-fit: contain; display: block; margin: 0 auto; }
+.shotwrap canvas { width: min(100%, calc(52vh * var(--ar, 1))); height: auto; display: block; margin: 0 auto; }
 .sel { position: absolute; border: 2px solid #fff; background: #3f5f6640; box-shadow: 0 0 0 9999px #00000066; pointer-events: none; }
 
 /* ===== 책말 결산 ===== */
@@ -448,3 +448,5 @@ body::before {
 
 /* 왼쪽(책 정보) 쪽이 위 규칙의 아래 여백 때문에 오른쪽보다 낮아지지 않게 */
 .leaf .face { margin: 0; }
+
+.pvimg { display: block; max-width: 100%; margin-top: 8px; border: 1px solid var(--line); background: #fff; }

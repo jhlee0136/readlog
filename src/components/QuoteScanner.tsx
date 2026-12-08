@@ -16,6 +16,52 @@ interface Rect {
 
 const MAX_SIDE = 1800; // 큰 사진은 줄여서 다룬다 (속도·메모리)
 
+// 사진 속 글자는 회색 배경·그림자·조명 때문에 명암이 고르지 않다. 한 가지 기준으로 흑백을 나누면 글자가 뭉개지므로
+// 각 점을 "주변 평균"과 비교해(적응형 이진화) 어두운 글자만 검게, 나머지는 흰색으로 만든다. 가장자리에는 흰 여백을 둔다.
+function prepare(src: HTMLCanvasElement): HTMLCanvasElement {
+  const w = src.width, h = src.height;
+  const d = src.getContext('2d')!.getImageData(0, 0, w, h).data;
+  const g = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) g[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
+  // 적분 이미지로 창 평균을 빠르게
+  const W = w + 1;
+  const ii = new Float64Array(W * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let row = 0;
+    for (let x = 0; x < w; x++) {
+      row += g[y * w + x];
+      ii[(y + 1) * W + x + 1] = ii[y * W + x + 1] + row;
+    }
+  }
+  const r = Math.max(12, Math.min(40, Math.round(Math.min(w, h) / 6)));
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+      const sum = ii[y1 * W + x1] - ii[y0 * W + x1] - ii[y1 * W + x0] + ii[y0 * W + x0];
+      const mean = sum / ((x1 - x0) * (y1 - y0));
+      const v = g[y * w + x] < mean * 0.86 ? 0 : 255;
+      const o = (y * w + x) * 4;
+      out[o] = out[o + 1] = out[o + 2] = v;
+      out[o + 3] = 255;
+    }
+  }
+  const pad = 24;
+  const res = document.createElement('canvas');
+  res.width = w + pad * 2;
+  res.height = h + pad * 2;
+  const rc = res.getContext('2d')!;
+  rc.fillStyle = '#fff';
+  rc.fillRect(0, 0, res.width, res.height);
+  const tmp = document.createElement('canvas');
+  tmp.width = w;
+  tmp.height = h;
+  tmp.getContext('2d')!.putImageData(new ImageData(out, w, h), 0, 0);
+  rc.drawImage(tmp, pad, pad);
+  return res;
+}
+
 // 사진을 고르고 → 글귀가 있는 영역을 드래그로 선택 → 그 영역만 글자로 읽는다.
 // 사진은 이 브라우저 안에서만 처리되며 서버로 보내거나 저장하지 않는다.
 export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
@@ -27,6 +73,7 @@ export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
   const [status, setStatus] = useState('');
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
+  const [preview, setPreview] = useState(''); // 실제로 글자 인식에 쓰인 (흑백으로 정리된) 이미지
 
   // 이 창에서 Esc 는 이 창만 닫는다 (뒤의 책 펼침 화면은 유지)
   useEffect(() => {
@@ -50,9 +97,12 @@ export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
       c.width = Math.round(img.width * k);
       c.height = Math.round(img.height * k);
       c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      // 화면에 그려지는 크기가 사진 비율과 정확히 같아야 드래그 좌표가 사진 위치와 맞는다 (CSS 가 이 비율로 크기를 정한다)
+      c.style.setProperty('--ar', String(c.width / c.height));
       setHasImg(true);
       setRect(null);
       setText('');
+      setPreview('');
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -95,14 +145,16 @@ export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
     const r = rect && rect.w > 12 && rect.h > 12 ? rect : { x: 0, y: 0, w: b.width, h: b.height };
     const sx = Math.round(r.x * k), sy = Math.round(r.y * k), sw = Math.round(r.w * k), sh = Math.round(r.h * k);
 
-    // 선택 영역만 잘라 흑백·대비를 높이고, 작으면 키워서 인식률을 올린다
-    const up = Math.max(1, Math.min(3, 1200 / sw));
+    // 선택 영역만 잘라, 작으면 키워서(글자 높이가 충분하도록) 흑백으로 정리한다
+    const up = Math.max(1, Math.min(4, 1400 / sw));
     const crop = document.createElement('canvas');
     crop.width = Math.round(sw * up);
     crop.height = Math.round(sh * up);
     const ctx = crop.getContext('2d')!;
-    ctx.filter = 'grayscale(1) contrast(1.35)';
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(src, sx, sy, sw, sh, 0, 0, crop.width, crop.height);
+    const clean = prepare(crop);
+    setPreview(clean.toDataURL('image/png'));
 
     setBusy(true);
     setErr('');
@@ -114,7 +166,9 @@ export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
           if (m.status === 'recognizing text') setStatus(`글자를 읽는 중… ${Math.round(m.progress * 100)}%`);
         },
       });
-      const { data } = await worker.recognize(crop);
+      // 6: 한 덩어리의 글(여러 줄 가능)로 보고 읽는다. 사진 속 한두 줄 글귀에 가장 잘 맞는다.
+      await worker.setParameters({ tessedit_pageseg_mode: '6' as never, preserve_interword_spaces: '1' });
+      const { data } = await worker.recognize(clean);
       await worker.terminate();
       const cleaned = data.text.replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
       if (!cleaned) setErr('글자를 찾지 못했어요. 글귀 부분만 더 가깝고 또렷하게 선택해 보세요.');
@@ -151,7 +205,7 @@ export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
           <div className="shotwrap" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <canvas ref={canvasRef} />
             {rect && rect.w > 2 && (
-              <div className="sel" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} />
+              <div className="sel" style={{ left: rect.x + (canvasRef.current?.offsetLeft ?? 0), top: rect.y, width: rect.w, height: rect.h }} />
             )}
           </div>
           <p className="muted small">글귀가 있는 부분을 드래그해서 선택하세요. 선택하지 않으면 사진 전체를 읽어요.</p>
@@ -160,6 +214,13 @@ export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
 
         {status && <p className="muted small" role="status">{status}</p>}
         {err && <p className="warn">{err}</p>}
+
+        {preview && !busy && (
+          <details className="muted small">
+            <summary>글자 인식에 쓴 이미지 보기</summary>
+            <img className="pvimg" src={preview} alt="인식에 사용한 흑백 이미지" />
+          </details>
+        )}
 
         {text && (
           <label>
