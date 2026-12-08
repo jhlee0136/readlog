@@ -89,8 +89,8 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
                 {g.books.map((r) => {
                   const s = spineStyle(r);
                   return (
+                    <span key={r.id} className="slot">
                     <button
-                      key={r.id}
                       className={`spine ${r.endDate ? '' : 'reading'}`}
                       data-v={s.variant}
                       style={{ backgroundColor: s.color, color: s.ink, width: s.width, height: s.height }}
@@ -102,6 +102,7 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
                       {r.kdc && <span className="sticker">{r.kdc}</span>}
                       {!r.endDate && <i className="ribbon" />}
                     </button>
+                    </span>
                   );
                 })}
               </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Reading, Visibility } from '../types';
 import { KDC_CLASSES, VISIBILITY, todayStr, uid } from '../lib';
 import QuoteScanner from './QuoteScanner';
@@ -24,18 +24,21 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
   const [page, setPage] = useState('');
   const [imgOk, setImgOk] = useState(true);
   const [scan, setScan] = useState(false);
+  // 부모가 다시 그려질 때마다(별점·글귀 저장 등) 새 onClose 가 내려오므로, 펼침 애니메이션은 처음 한 번만 돌도록 ref 로 받는다.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     const t1 = setTimeout(() => setStage('cover'), 40);
     const t2 = setTimeout(() => setStage('open'), 900);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
     window.addEventListener('keydown', esc);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       window.removeEventListener('keydown', esc);
     };
-  }, [onClose]);
+  }, []);
 
   const addQuote = () => {
     const text = quote.trim();

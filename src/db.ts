@@ -214,3 +214,92 @@ export async function fetchFollowCounts(uid: string): Promise<{ followers: numbe
   if (b.error) throw new Error(b.error.message);
   return { followers: a.count ?? 0, following: b.count ?? 0 };
 }
+
+// ---------- 피드 / 좋아요 / 댓글 ----------
+export interface Comment {
+  id: string;
+  body: string;
+  createdAt: string; // ISO
+  author: Owner;
+}
+
+export interface FeedItem {
+  owner: Owner;
+  mine: boolean;
+  reading: Reading;
+  likes: number;
+  liked: boolean;
+  comments: Comment[];
+  at: string; // 정렬 기준(ISO)
+}
+
+const FEED =
+  '*, books(*), quotes(*), profiles(id, handle, display_name, avatar_url, bio),' +
+  ' likes(user_id), comments(id, body, created_at, user_id, profiles(id, handle, display_name, avatar_url))';
+
+/** 내가 팔로우한 사람(과 나)의 공개·팔로워 공개 기록을 최근 순으로. RLS 가 공개범위를 걸러준다. */
+export async function fetchFeed(uid: string, following: string[]): Promise<FeedItem[]> {
+  const ids = [...new Set([uid, ...following])];
+  const { data, error } = await db()
+    .from('readings')
+    .select(FEED)
+    .in('user_id', ids)
+    .neq('visibility', 'private')
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row: Row) => {
+    const p = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    const comments: Comment[] = [...(row.comments ?? [])]
+      .sort((a: Row, z: Row) => String(a.created_at).localeCompare(String(z.created_at)))
+      .map((c: Row) => {
+        const cp = Array.isArray(c.profiles) ? c.profiles[0] : c.profiles;
+        return {
+          id: c.id,
+          body: c.body,
+          createdAt: c.created_at,
+          author: {
+            id: c.user_id,
+            handle: cp?.handle ?? '',
+            name: cp?.display_name || '독서가',
+            avatar: cp?.avatar_url ?? undefined,
+          },
+        };
+      });
+    const likes: Row[] = row.likes ?? [];
+    return {
+      owner: {
+        id: row.user_id,
+        handle: p?.handle ?? '',
+        name: p?.display_name || '독서가',
+        avatar: p?.avatar_url ?? undefined,
+        bio: p?.bio ?? undefined,
+      },
+      mine: row.user_id === uid,
+      reading: toReading(row),
+      likes: likes.length,
+      liked: likes.some((l) => l.user_id === uid),
+      comments,
+      at: row.created_at,
+    };
+  });
+}
+
+export async function setLike(uid: string, readingId: string, on: boolean) {
+  if (on) check(await db().from('likes').insert({ user_id: uid, reading_id: readingId }));
+  else check(await db().from('likes').delete().eq('user_id', uid).eq('reading_id', readingId));
+}
+
+export async function addComment(uid: string, readingId: string, body: string): Promise<string> {
+  const { data, error } = await db()
+    .from('comments')
+    .insert({ user_id: uid, reading_id: readingId, body })
+    .select('id')
+    .single();
+  if (error) throw new Error(error.message);
+  return data.id as string;
+}
+
+export async function deleteComment(id: string) {
+  check(await db().from('comments').delete().eq('id', id));
+}

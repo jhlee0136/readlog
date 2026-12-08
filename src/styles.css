@@ -129,7 +129,8 @@ textarea { resize: vertical; }
 .close { position: fixed; top: 18px; right: 28px; color: var(--ink); font-size: 32px; font-weight: 200; line-height: 1; }
 
 .book {
-  --w: 300px; --h: 420px;
+  /* 화면 크기에 맞춰 커진다: 가로는 화면 폭의 36%, 세로는 화면 높이의 58%를 넘지 않게 */
+  --w: clamp(300px, min(36vw, 58vh), 580px); --h: calc(var(--w) * 1.4);
   position: relative; width: var(--w); height: var(--h);
   transform-style: preserve-3d;
   transition: transform 1s cubic-bezier(.3, .7, .2, 1), opacity .5s;
@@ -144,7 +145,7 @@ textarea { resize: vertical; }
 .face.front { background: #44505c; box-shadow: 0 30px 50px -20px #2a241a66, inset 5px 0 6px #0003; }
 .face.front img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .nocover { height: 100%; padding: 30px 26px; display: flex; flex-direction: column; justify-content: space-between; color: #f3f0ea; font-family: var(--serif); background: #44505c; }
-.nocover strong { font-size: 21px; font-weight: 400; line-height: 1.4; }
+.nocover strong { font-size: clamp(21px, calc(var(--w) * .07), 30px); font-weight: 400; line-height: 1.4; }
 .nocover span { font-size: 12px; opacity: .7; }
 .face.back { transform: rotateY(180deg); }
 .endpaper { background: linear-gradient(90deg, #ece7dc, #f5f2ea); border-radius: 5px 2px 2px 5px; }
@@ -160,13 +161,13 @@ textarea { resize: vertical; }
 .lb { background: linear-gradient(90deg, #ece8de, #f8f6f0 25%); border-radius: 4px 1px 1px 4px; }
 .leaf .page.left { border-radius: 4px 1px 1px 4px; }
 
-.page { padding: 30px 26px; font-size: 14px; overflow: auto; background: var(--paper); box-shadow: 0 30px 50px -20px #2a241a55; }
-.page h3 { font-family: var(--serif); font-weight: 600; margin: 0 0 6px; font-size: 17px; }
+.page { padding: calc(var(--w) * .1) calc(var(--w) * .087); font-size: clamp(14px, calc(var(--w) * .047), 19px); overflow: auto; background: var(--paper); box-shadow: 0 30px 50px -20px #2a241a55; }
+.page h3 { font-family: var(--serif); font-weight: 600; margin: 0 0 6px; font-size: 1.22em; }
 .page.right { position: absolute; inset: 0; transform: translateZ(-8px); border-radius: 2px 5px 5px 2px; display: flex; flex-direction: column; background: linear-gradient(270deg, #fff, var(--paper) 90%); }
 .page.left { display: flex; flex-direction: column; gap: 12px; border-radius: 5px 2px 2px 5px; background: linear-gradient(90deg, #f1eee7, var(--paper) 20%); }
 .dates { margin: 0; font-size: 12.5px; color: var(--muted); letter-spacing: .02em; }
 .stars { display: flex; gap: 3px; }
-.stars button { font-size: 22px; color: #dcd8cd; line-height: 1; }
+.stars button { font-size: 1.6em; color: #dcd8cd; line-height: 1; }
 .stars button.on { color: #c9553d; }
 .quotes { list-style: none; padding: 0; margin: 8px 0 12px; flex: 1; overflow: auto; }
 .quotes li { margin-bottom: 18px; }
@@ -182,6 +183,7 @@ blockquote { margin: 0; padding-left: 14px; border-left: 1.5px solid var(--ink);
 @media (max-width: 720px) {
   .app { padding: 0 18px 60px; }
   .book { --w: 240px; --h: 340px; }
+  .page { padding: 30px 26px; font-size: 14px; }
   .top { flex-wrap: wrap; gap: 14px; margin-bottom: 28px; }
   .top nav { order: 3; flex-basis: 100%; overflow-x: auto; }
   .calendar { padding: 14px; }
@@ -198,7 +200,7 @@ select { font: inherit; width: 100%; border: 1px solid var(--line); border-radiu
 .bar img { height: 26px; width: 18px; object-fit: cover; border-radius: 1px; flex: none; box-shadow: 0 1px 3px #0000004d; }
 .bar span { overflow: hidden; text-overflow: ellipsis; }
 
-.page select.kdc { padding: 6px 9px; font-size: 12.5px; color: var(--muted); }
+.page select.kdc { padding: 6px 9px; font-size: .9em; color: var(--muted); }
 
 /* ===== 밀도 업그레이드 ===== */
 /* 창으로 들어오는 빛 */
@@ -220,7 +222,7 @@ body::before {
     linear-gradient(#e7e0d3, #efe9de 60%);
   box-shadow: inset 0 16px 22px -14px #5a48303d, inset 12px 0 16px -12px #5a483033, inset -12px 0 16px -12px #5a483033;
 }
-.unit .row { padding: 14px 120px 0 12px; min-height: 214px; background: none; }
+.unit .row { padding: 14px 120px 0 12px; min-height: 232px; background: none; }
 .unit .board { margin: 0 -14px; }
 .decor { position: absolute; right: 24px; bottom: 12px; width: 84px; pointer-events: none; filter: drop-shadow(0 6px 4px #4a3a2626); }
 .decor svg { width: 100%; display: block; }
@@ -395,3 +397,34 @@ body::before {
 .s-btn { background: #f3f0ea; color: #26292b; }
 .s-btn.ghost { background: transparent; color: inherit; border: 1px solid currentColor; }
 @media (prefers-reduced-motion: reduce) { .s-content > * { animation: none; } .story, .s-bar i { transition: none; } }
+
+/* ---------- 피드 ---------- */
+.feed { max-width: 640px; margin: 0 auto; }
+.flist { display: grid; gap: 18px; margin-top: 20px; }
+.fcard { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.fhead { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.fwho { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3; }
+.fbook { display: flex; gap: 16px; width: 100%; text-align: left; align-items: flex-start; padding: 0; }
+.fcover { width: 72px; height: 104px; object-fit: cover; border-radius: 3px; box-shadow: 0 2px 8px rgba(40,40,30,.18); flex: none; background: #e8e4dc; }
+.fcover.blank { display: grid; place-items: center; font-size: 12px; padding: 6px; text-align: center; overflow: hidden; }
+.finfo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fstate { font-size: 12px; color: var(--accent); letter-spacing: .04em; }
+.ftitle { font-family: var(--serif); font-size: 19px; font-weight: 500; line-height: 1.35; }
+.fstars { color: #b98a3e; letter-spacing: 1px; font-size: 14px; }
+.freview { margin: 14px 0 0; line-height: 1.7; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.fquote { margin: 12px 0 0; padding: 4px 0 4px 14px; border-left: 2px solid var(--line); font-family: var(--serif); line-height: 1.7; color: var(--ink); white-space: pre-wrap; }
+.fquote cite { font-style: normal; font-size: 12px; color: var(--muted, #8a867c); }
+.factions { display: flex; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.fbtn { padding: 6px 12px; border-radius: 999px; font-size: 14px; color: var(--ink); }
+.fbtn:hover { background: rgba(0,0,0,.05); }
+.fbtn.on { color: var(--accent); font-weight: 600; }
+.fcomments { margin-top: 10px; display: grid; gap: 12px; }
+.fc { display: flex; gap: 10px; align-items: flex-start; }
+.fc .avatar { width: 26px; height: 26px; font-size: 11px; }
+.fcbody { min-width: 0; flex: 1; }
+.fcbody p { margin: 0; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fform { display: flex; gap: 8px; }
+.fform input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; background: #fff; }
+
+/* 책 한 권이 차지하는 칸은 모두 같은 높이(가장 큰 책 기준) → 선반 높이가 항상 같다 */
+.slot { display: flex; align-items: flex-end; height: 218px; }

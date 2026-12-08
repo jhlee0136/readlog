@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useReadings } from './store';
 import { useExplore } from './community';
+import { useFeed } from './feed';
 import { useProfile } from './profile';
 import { fetchFollowCounts } from './db';
 import { signOut, useAuth, type Me } from './auth';
@@ -9,12 +10,13 @@ import Shelf from './components/Shelf';
 import Summary from './components/Summary';
 import Calendar from './components/Calendar';
 import Explore from './components/Explore';
+import Feed from './components/Feed';
 import ProfileDialog from './components/ProfileDialog';
 import Wrapped, { type SocialStats } from './components/Wrapped';
 import BookViewer from './components/BookViewer';
 import AddBookDialog from './components/AddBookDialog';
 
-type Tab = 'shelf' | 'calendar' | 'explore' | 'wrapped';
+type Tab = 'shelf' | 'calendar' | 'feed' | 'explore' | 'wrapped';
 
 export default function App() {
   const { me, ready, enabled } = useAuth();
@@ -38,16 +40,23 @@ function Main({ me }: { me: Me | null }) {
   }, [tab, me]);
   const socialStats: SocialStats | null = me && follow ? { ...follow, shared: items.filter((r) => r.visibility && r.visibility !== 'private').length } : null;
   const { profile, loaded, save } = useProfile(me);
+  const feed = useFeed(me, tab === 'feed', {
+    id: me?.id ?? '',
+    handle: profile?.handle ?? '',
+    name: profile?.name || me?.name || '독서가',
+    avatar: profile?.avatar ?? me?.avatar,
+  });
   const [editing, setEditing] = useState(false);
   const [skipped, setSkipped] = useState(false);
   // 처음 로그인하면 ID 정하기 (나중에 가능)
   const needId = loaded && !!profile && !profile.handleSet && !skipped;
 
+  const feedHit = open && !open.mine ? feed.items.find((f) => f.reading.id === open.id) : undefined;
   const owner = open && !open.mine ? explore.readers.find((r) => r.items.some((i) => i.id === open.id)) : undefined;
   const opened = open
     ? open.mine
       ? items.find((r) => r.id === open.id)
-      : owner?.items.find((i) => i.id === open.id)
+      : owner?.items.find((i) => i.id === open.id) ?? feedHit?.reading
     : undefined;
 
   const openMine = (id: string) => setOpen({ id, mine: true });
@@ -59,6 +68,7 @@ function Main({ me }: { me: Me | null }) {
         <nav>
           <button className={tab === 'shelf' ? 'on' : ''} onClick={() => setTab('shelf')}>책장</button>
           <button className={tab === 'calendar' ? 'on' : ''} onClick={() => setTab('calendar')}>달력</button>
+          {social && <button className={tab === 'feed' ? 'on' : ''} onClick={() => setTab('feed')}>피드</button>}
           {social && (
             <button
               className={tab === 'explore' ? 'on' : ''}
@@ -93,7 +103,7 @@ function Main({ me }: { me: Me | null }) {
       )}
 
       <main>
-        {tab !== 'explore' && loading && <p className="muted center">책장을 불러오는 중…</p>}
+        {tab !== 'explore' && tab !== 'feed' && loading && <p className="muted center">책장을 불러오는 중…</p>}
         {tab === 'shelf' && !loading && (
           <>
             {items.length > 0 && <Summary items={items} onOpen={openMine} />}
@@ -104,6 +114,20 @@ function Main({ me }: { me: Me | null }) {
           <Calendar items={items} onOpen={openMine} onRegister={(start, end) => setAdding({ start, end })} />
         )}
         {tab === 'wrapped' && !loading && <Wrapped items={items} social={socialStats} />}
+        {tab === 'feed' && me && (
+          <Feed
+            items={feed.items}
+            followingCount={feed.followingCount}
+            loading={feed.loading}
+            error={feed.error}
+            myId={me.id}
+            onLike={feed.toggleLike}
+            onComment={feed.comment}
+            onDeleteComment={feed.removeComment}
+            onOpenBook={(id, mine) => setOpen({ id, mine })}
+            onExplore={() => setTab('explore')}
+          />
+        )}
         {tab === 'explore' && (
           <Explore
             readers={explore.readers}
@@ -126,7 +150,7 @@ function Main({ me }: { me: Me | null }) {
           key={opened.id}
           reading={opened}
           readOnly={!open.mine}
-          ownerName={owner?.name}
+          ownerName={owner?.name ?? feedHit?.owner.name}
           showVisibility={social}
           onClose={() => setOpen(null)}
           onUpdate={(patch) => open.mine && update(opened.id, patch)}
