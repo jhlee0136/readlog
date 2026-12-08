@@ -60,9 +60,12 @@ async function kakao(isbn, key) {
   return {
     title: strip(d.title),
     author: (d.authors ?? []).join(', '),
-    cover: https(d.thumbnail ?? ''),
+    cover: bigCover(d.thumbnail ?? ''),
   };
 }
+
+// 카카오 썸네일은 120x174 로 줄어든 주소다. 같은 주소의 크기 지정(R120x174)을 키우면 원본 크기(보통 ~460x660)까지 받을 수 있다.
+const bigCover = (u) => https(u).replace(/\/thumb\/R\d+x\d+(\.q\d+)?\//, '/thumb/R640x0.q90/');
 
 export async function lookup(isbn, env) {
   if (!/^(\d{13}|\d{9}[\dX])$/i.test(isbn)) return json({ error: 'bad_isbn' }, 400);

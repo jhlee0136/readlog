@@ -135,6 +135,9 @@ textarea { resize: vertical; }
   transform-style: preserve-3d;
   transition: transform 1s cubic-bezier(.3, .7, .2, 1), opacity .5s;
 }
+/* .book 자체(투명한 3D 상자)가 뒤쪽 페이지의 클릭을 가로채지 않게 한다 */
+.book { pointer-events: none; }
+.book > * { pointer-events: auto; }
 .book.pull { transform: translateY(160px) rotateY(75deg) scale(.45); opacity: 0; }
 .book.cover { transform: translateY(0) rotateY(-14deg) scale(1); opacity: 1; }
 .book.open { transform: translateX(calc(var(--w) / 2)) rotateY(0) scale(1); opacity: 1; }

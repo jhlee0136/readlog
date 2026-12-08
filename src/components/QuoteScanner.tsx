@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 interface Props {
+  initialFile?: File; // 열자마자 읽어 둘 사진 (책 화면에서 이미 골랐을 때)
   onUse: (text: string) => void;
   onClose: () => void;
 }
@@ -17,7 +18,7 @@ const MAX_SIDE = 1800; // 큰 사진은 줄여서 다룬다 (속도·메모리)
 
 // 사진을 고르고 → 글귀가 있는 영역을 드래그로 선택 → 그 영역만 글자로 읽는다.
 // 사진은 이 브라우저 안에서만 처리되며 서버로 보내거나 저장하지 않는다.
-export default function QuoteScanner({ onUse, onClose }: Props) {
+export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const [hasImg, setHasImg] = useState(false);
@@ -59,6 +60,11 @@ export default function QuoteScanner({ onUse, onClose }: Props) {
     };
     img.src = url;
   };
+
+  useEffect(() => {
+    if (initialFile) load(initialFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const pos = (e: React.PointerEvent) => {
     const b = canvasRef.current!.getBoundingClientRect();

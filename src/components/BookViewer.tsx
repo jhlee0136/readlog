@@ -24,9 +24,22 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
   const [page, setPage] = useState('');
   const [imgOk, setImgOk] = useState(true);
   const [scan, setScan] = useState(false);
+  const [scanFile, setScanFile] = useState<File | undefined>();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [review, setReview] = useState(r.review ?? '');
+  const dirty = review !== (r.review ?? '');
+  const saveReview = () => {
+    const v = review.trim();
+    setReview(v);
+    onUpdate({ review: v || undefined });
+  };
   // 부모가 다시 그려질 때마다(별점·글귀 저장 등) 새 onClose 가 내려오므로, 펼침 애니메이션은 처음 한 번만 돌도록 ref 로 받는다.
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  const close = () => {
+    if (!readOnly && dirty) saveReview(); // 저장 버튼을 안 눌러도 닫을 때 쓰던 감상은 저장
+    onClose();
+  };
+  const closeRef = useRef(close);
+  closeRef.current = close;
 
   useEffect(() => {
     const t1 = setTimeout(() => setStage('cover'), 40);
@@ -109,12 +122,17 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
           {readOnly ? (
             <p className="review">{r.review || '남긴 감상이 없어요.'}</p>
           ) : (
-            <textarea
-              value={r.review ?? ''}
-              onChange={(e) => onUpdate({ review: e.target.value })}
-              placeholder="짧은 감상을 남겨보세요"
-              rows={5}
-            />
+            <>
+              <textarea
+                value={review}
+                onChange={(e) => setReview(e.target.value)}
+                placeholder="짧은 감상을 남겨보세요"
+                rows={5}
+              />
+              <button className="primary" onClick={saveReview} disabled={!dirty}>
+                {dirty ? '감상 저장' : r.review ? '저장됨' : '감상 저장'}
+              </button>
+            </>
           )}
         </>
       ) : readOnly ? (
@@ -134,7 +152,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
   );
 
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay" onClick={close}>
       <div className="stage" onClick={(e) => e.stopPropagation()}>
         <div className={`book ${stage}`}>
           {/* 맨 아래: 오른쪽 페이지(글귀) */}
@@ -166,7 +184,22 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                 />
                 <div className="qrow">
                   <input type="number" min={1} value={page} onChange={(e) => setPage(e.target.value)} placeholder="쪽" />
-                  <button className="ghost" onClick={() => setScan(true)}>📷 사진으로</button>
+                  <button className="ghost" onClick={() => fileRef.current?.click()}>📷 사진으로</button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={(e) => {
+                      // 휴대폰: 사진첩/카메라 선택, PC: 파일 탐색기가 열린다
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) {
+                        setScanFile(f);
+                        setScan(true);
+                      }
+                    }}
+                  />
                   <button className="primary" onClick={addQuote}>글귀 저장</button>
                 </div>
               </div>
@@ -200,9 +233,10 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
             <div className="face back endpaper" />
           </div>
         </div>
-        <button className="close" onClick={onClose} aria-label="닫기">×</button>
+        <button className="close" onClick={close} aria-label="닫기">×</button>
         {scan && (
           <QuoteScanner
+            initialFile={scanFile}
             onClose={() => setScan(false)}
             onUse={(t) => {
               setQuote((q) => (q ? `${q} ${t}` : t));
