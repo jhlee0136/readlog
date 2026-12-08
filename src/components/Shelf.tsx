@@ -80,7 +80,7 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
                 <span className="yr">{g.code}</span>
                 {g.name && <span className="gname">{g.name}</span>}
                 <small>
-                  {g.books.length}권{pages > 0 && ` · ${pages.toLocaleString()}쪽`}
+                  {g.books.length}권{pages > 0 && `, ${pages.toLocaleString()}쪽`}
                 </small>
               </h2>
               <div className="unit">

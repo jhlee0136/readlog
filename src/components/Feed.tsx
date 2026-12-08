@@ -150,7 +150,6 @@ function Card({ it, myId, onLike, onComment, onDeleteComment, onOpenBook }: { it
 export default function Feed({ items, followingCount, loading, error, myId, onLike, onComment, onDeleteComment, onOpenBook, onExplore }: Props) {
   return (
     <div className="feed">
-      <p className="eyebrow">피드</p>
       <h2 className="exh">팔로우한 사람들의 최근 독서</h2>
       {error && <p className="warn">{error}</p>}
       {loading && items.length === 0 && <p className="muted">불러오는 중…</p>}

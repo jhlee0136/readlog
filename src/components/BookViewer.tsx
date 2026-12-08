@@ -68,81 +68,114 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
 
   const kdcLabel = KDC_CLASSES.find((c) => c.code === r.kdc);
 
+  const period = r.endDate ? `${r.startDate} ~ ${r.endDate}` : `${r.startDate}부터 읽는 중`;
+
   const info = (
     <>
-      <h3>{r.title}</h3>
-      <p className="muted">{r.author}{r.pages ? ` · ${r.pages}쪽` : ''}</p>
-      <p className="dates">
-        {ownerName ? `${ownerName}님의 기록 · ` : ''}
-        {r.startDate} → {r.endDate ?? '읽는 중'}
-      </p>
+      <header className="cardhead">
+        <h3>{r.title}</h3>
+        <p className="by">{r.author}</p>
+      </header>
 
-      {readOnly ? (
-        kdcLabel && <p className="dates">{kdcLabel.code} {kdcLabel.name}</p>
-      ) : (
-        <>
-          <select
-            className="kdc"
-            value={kdcLabel ? r.kdc : ''}
-            onChange={(e) => onUpdate({ kdc: e.target.value || undefined })}
-            aria-label="분류"
-          >
-            <option value="">분류 없음 (미분류)</option>
-            {KDC_CLASSES.map((c) => (
-              <option key={c.code} value={c.code}>{c.code} {c.name}</option>
-            ))}
-          </select>
-          {showVisibility && (
-            <select
-              className="kdc"
-              value={r.visibility ?? 'private'}
-              onChange={(e) => onUpdate({ visibility: e.target.value as Visibility })}
-              aria-label="공개 범위"
-            >
-              {VISIBILITY.map((v) => (
-                <option key={v.value} value={v.value}>{v.label}</option>
-              ))}
-            </select>
-          )}
-        </>
-      )}
+      <dl className="facts">
+        {ownerName && (
+          <div>
+            <dt>기록한 사람</dt>
+            <dd>{ownerName}</dd>
+          </div>
+        )}
+        <div>
+          <dt>읽은 기간</dt>
+          <dd>{period}</dd>
+        </div>
+        {r.pages ? (
+          <div>
+            <dt>쪽수</dt>
+            <dd>{r.pages}쪽</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>분류</dt>
+          <dd>
+            {readOnly ? (
+              kdcLabel ? `${kdcLabel.code} ${kdcLabel.name}` : '미분류'
+            ) : (
+              <select
+                className="plainsel"
+                value={kdcLabel ? r.kdc : ''}
+                onChange={(e) => onUpdate({ kdc: e.target.value || undefined })}
+                aria-label="분류"
+              >
+                <option value="">미분류</option>
+                {KDC_CLASSES.map((c) => (
+                  <option key={c.code} value={c.code}>{c.code} {c.name}</option>
+                ))}
+              </select>
+            )}
+          </dd>
+        </div>
+        {!readOnly && showVisibility && (
+          <div>
+            <dt>공개 범위</dt>
+            <dd>
+              <select
+                className="plainsel"
+                value={r.visibility ?? 'private'}
+                onChange={(e) => onUpdate({ visibility: e.target.value as Visibility })}
+                aria-label="공개 범위"
+              >
+                {VISIBILITY.map((v) => (
+                  <option key={v.value} value={v.value}>{v.label}</option>
+                ))}
+              </select>
+            </dd>
+          </div>
+        )}
+        {r.endDate && (
+          <div>
+            <dt>별점</dt>
+            <dd>
+              <div className="stars" role="group" aria-label="별점">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    className={(r.rating ?? 0) >= n ? 'on' : ''}
+                    disabled={readOnly}
+                    onClick={() => onUpdate({ rating: n })}
+                    aria-label={`${n}점`}
+                  >
+                    {(r.rating ?? 0) >= n ? '★' : '☆'}
+                  </button>
+                ))}
+              </div>
+            </dd>
+          </div>
+        )}
+      </dl>
 
       {r.endDate ? (
-        <>
-          <div className="stars" aria-label="별점">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                className={(r.rating ?? 0) >= n ? 'on' : ''}
-                disabled={readOnly}
-                onClick={() => onUpdate({ rating: n })}
-                aria-label={`${n}점`}
-              >
-                ★
-              </button>
-            ))}
+        readOnly ? (
+          <p className="review">{r.review || '남긴 감상이 없습니다.'}</p>
+        ) : (
+          <div className="memo">
+            <textarea
+              className="ruled"
+              value={review}
+              onChange={(e) => setReview(e.target.value)}
+              placeholder="감상을 적어 보세요"
+              rows={3}
+              aria-label="감상"
+            />
+            <button className="stamp" onClick={saveReview} disabled={!dirty}>
+              {dirty ? '감상 저장' : r.review ? '저장됨' : '감상 저장'}
+            </button>
           </div>
-          {readOnly ? (
-            <p className="review">{r.review || '남긴 감상이 없어요.'}</p>
-          ) : (
-            <>
-              <textarea
-                value={review}
-                onChange={(e) => setReview(e.target.value)}
-                placeholder="짧은 감상을 남겨보세요"
-                rows={5}
-              />
-              <button className="primary" onClick={saveReview} disabled={!dirty}>
-                {dirty ? '감상 저장' : r.review ? '저장됨' : '감상 저장'}
-              </button>
-            </>
-          )}
-        </>
+        )
       ) : readOnly ? (
-        <p className="muted">읽는 중이에요.</p>
+        <p className="muted">아직 읽는 중입니다.</p>
       ) : (
-        <button className="primary" onClick={() => onUpdate({ endDate: todayStr() })}>
-          오늘 다 읽었어요
+        <button className="stamp wide" onClick={() => onUpdate({ endDate: todayStr() })}>
+          다 읽었어요
         </button>
       )}
 
@@ -173,7 +206,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
           <div className="page right">
             <h3>{readOnly ? '남긴 글귀' : '기록한 글귀'}</h3>
             <ul className="quotes">
-              {r.quotes.length === 0 && <li className="muted">아직 남긴 글귀가 없어요.</li>}
+              {r.quotes.length === 0 && <li className="muted noquote">아직 남긴 글귀가 없습니다.</li>}
               {r.quotes.map((q) => (
                 <li key={q.id}>
                   <blockquote>{q.text}</blockquote>
@@ -193,12 +226,13 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                 <textarea
                   value={quote}
                   onChange={(e) => setQuote(e.target.value)}
-                  placeholder="마음에 든 글귀를 입력하세요"
+                  placeholder="마음에 든 글귀를 적어 보세요"
                   rows={3}
+                  className="ruled"
                 />
                 <div className="qrow">
                   <input type="number" min={1} value={page} onChange={(e) => setPage(e.target.value)} placeholder="쪽" />
-                  <button className="ghost" onClick={() => fileRef.current?.click()}>📷 사진으로</button>
+                  <button className="iconbtn" onClick={() => fileRef.current?.click()} title="사진에서 글귀 가져오기" aria-label="사진에서 글귀 가져오기">📷</button>
                   <input
                     ref={fileRef}
                     type="file"
@@ -214,7 +248,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                       }
                     }}
                   />
-                  <button className="primary" onClick={addQuote}>글귀 저장</button>
+                  <button className="stamp" onClick={addQuote}>글귀 저장</button>
                 </div>
               </div>
             )}

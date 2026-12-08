@@ -143,7 +143,7 @@ function Main({ me }: { me: Me | null }) {
         )}
       </main>
 
-      <footer className="credit">도서 정보·표지 제공: 네이버·카카오 도서 검색, 국립중앙도서관</footer>
+      <footer className="credit">도서 정보·표지 제공: 카카오 도서 검색, 국립중앙도서관</footer>
 
       {opened && open && (
         <BookViewer

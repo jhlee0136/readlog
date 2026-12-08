@@ -22,7 +22,7 @@
   - **Redirect URLs**: `http://localhost:5173/**`, `https://<이름>.netlify.app/**`
 
 ## 4. Netlify 환경변수
-`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `NL_CERT_KEY`, `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `KAKAO_REST_KEY`, `NL_CERT_KEY`
 (`VITE_` 값은 빌드 때 들어가므로 바꾸면 다시 배포해야 합니다.)
 
 ## 확인

@@ -76,7 +76,7 @@ export default function Explore({ readers, following, loading, error, onToggleFo
           <div className="rtext">
             <h2>{reader.name}의 책장 <small>@{reader.handle}</small></h2>
             {reader.bio && <p>{reader.bio}</p>}
-            <p className="muted small">공개된 책 {reader.items.length}권 · 읽은 책 {done}권 · 글귀 {quotes}개</p>
+            <p className="muted small">공개한 책 {reader.items.length}권, 다 읽은 책 {done}권, 글귀 {quotes}개</p>
           </div>
           <button className={isF ? 'ghost' : 'primary'} onClick={() => onToggleFollow(reader.id)}>
             {isF ? '팔로우 중' : '팔로우'}
@@ -96,7 +96,6 @@ export default function Explore({ readers, following, loading, error, onToggleFo
 
   return (
     <div>
-      <p className="eyebrow">둘러보기</p>
       <h2 className="exh">다른 사람의 책장을 구경해 보세요.</h2>
 
       <div className="exbar">
@@ -166,7 +165,7 @@ export default function Explore({ readers, following, loading, error, onToggleFo
                 <span className="miniboard" />
               </button>
               <div className="rfoot">
-                <span>공개 {r.items.length}권 · 올해 <b>{year}권</b></span>
+                <span>공개 {r.items.length}권, 올해 <b>{year}권</b></span>
                 <button className="link" onClick={() => onView(r.id)}>책장 보기 →</button>
               </div>
             </article>

@@ -26,14 +26,14 @@ export function diffDays(a: string, b: string) {
 
 export const yearOf = (r: Reading) => Number((r.endDate ?? r.startDate).slice(0, 4));
 
-// ---------- 책 정보 (네이버 + 국립중앙도서관, /api/book 서버 함수 경유) ----------
+// ---------- 책 정보 (카카오 + 국립중앙도서관, /api/book 서버 함수 경유) ----------
 export interface BookMeta {
   title: string;
   author: string;
   pages: number | null;
   cover: string;
   kdc: string;
-  source: 'naver' | 'kakao' | 'nl';
+  source: 'kakao' | 'nl';
 }
 
 export type LookupResult =
