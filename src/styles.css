@@ -135,6 +135,11 @@ textarea { resize: vertical; }
   transform-style: preserve-3d;
   transition: transform 1s cubic-bezier(.3, .7, .2, 1), opacity .5s;
 }
+/* 휴대폰용 쪽 전환 막대 (넓은 화면에서는 숨김) */
+.sides { display: none; position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 6px 20px -8px #2a241a55; z-index: 12; }
+.sides button { padding: 8px 18px; border-radius: 999px; font-size: 14px; }
+.sides button.on { background: var(--ink); color: #fff; }
+
 /* .book 자체(투명한 3D 상자)가 뒤쪽 페이지의 클릭을 가로채지 않게 한다 */
 .book { pointer-events: none; }
 .book > * { pointer-events: auto; }
@@ -155,7 +160,7 @@ textarea { resize: vertical; }
 
 /* 속지: 표지 뒤를 따라 한 장씩 넘어간다 */
 .leaf {
-  position: absolute; inset: 3px 3px 3px 0; transform-origin: left center; transform-style: preserve-3d;
+  position: absolute; inset: 0 3px 0 0; transform-origin: left center; transform-style: preserve-3d;
   transform: translateZ(calc(var(--i) * -1px - 1px)) rotateY(0deg);
   transition: transform .95s cubic-bezier(.45, .05, .25, 1) calc(.3s + var(--i) * .16s);
 }
@@ -166,7 +171,7 @@ textarea { resize: vertical; }
 
 .page { padding: calc(var(--w) * .1) calc(var(--w) * .087); font-size: clamp(14px, calc(var(--w) * .047), 19px); overflow: auto; background: var(--paper); box-shadow: 0 30px 50px -20px #2a241a55; }
 .page h3 { font-family: var(--serif); font-weight: 600; margin: 0 0 6px; font-size: 1.22em; }
-.page.right { position: absolute; inset: 0; transform: translateZ(-8px); border-radius: 2px 5px 5px 2px; display: flex; flex-direction: column; background: linear-gradient(270deg, #fff, var(--paper) 90%); }
+.page.right { position: absolute; inset: 0; transform: translateZ(-8px) scale(1.0072); /* 원근 때문에 뒤쪽 페이지가 작아 보이는 만큼 보정 */ border-radius: 2px 5px 5px 2px; display: flex; flex-direction: column; background: linear-gradient(270deg, #fff, var(--paper) 90%); }
 .page.left { display: flex; flex-direction: column; gap: 12px; border-radius: 5px 2px 2px 5px; background: linear-gradient(90deg, #f1eee7, var(--paper) 20%); }
 .dates { margin: 0; font-size: 12.5px; color: var(--muted); letter-spacing: .02em; }
 .stars { display: flex; gap: 3px; }
@@ -178,15 +183,24 @@ blockquote { margin: 0; padding-left: 14px; border-left: 1.5px solid var(--ink);
 .qmeta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); padding-left: 15px; margin-top: 2px; }
 .qadd { display: flex; flex-direction: column; gap: 8px; }
 .qrow { display: flex; gap: 8px; align-items: center; }
-.qrow input { width: 64px; }
+.qrow input { width: 56px; min-width: 0; flex: none; }
+.qrow button { white-space: nowrap; padding-left: 12px; padding-right: 12px; }
 .qrow .primary { margin-left: auto; }
 
 .credit { margin-top: 80px; text-align: center; font-size: 11.5px; color: var(--muted); letter-spacing: .02em; }
 
 @media (max-width: 720px) {
   .app { padding: 0 18px 60px; }
-  .book { --w: 240px; --h: 340px; }
-  .page { padding: 30px 26px; font-size: 14px; }
+  /* 휴대폰: 한 쪽씩 보여 준다. 책 정보 쪽은 펼침의 왼쪽, 글귀 쪽은 오른쪽 */
+  .book { --w: clamp(240px, min(84vw, 56vh), 340px); }
+  .book.open.side-info { transform: translateX(var(--w)); }
+  .book.open.side-quotes { transform: translateX(0); }
+  .overlay { overflow-x: hidden; padding: 12px; }
+  .sides { display: flex; bottom: 14px; }
+  /* 보고 있지 않은 쪽의 가장자리가 화면 끝에 비쳐 보이지 않게 */
+  .page.right, .leaf .page.left { transition: opacity .35s; }
+  .book.open.side-info .page.right { opacity: 0; pointer-events: none; }
+  .book.open.side-quotes .leaf .page.left { opacity: 0; pointer-events: none; }
   .top { flex-wrap: wrap; gap: 14px; margin-bottom: 28px; }
   .top nav { order: 3; flex-basis: 100%; overflow-x: auto; }
   .calendar { padding: 14px; }
@@ -431,3 +445,6 @@ body::before {
 
 /* 책 한 권이 차지하는 칸은 모두 같은 높이(가장 큰 책 기준) → 선반 높이가 항상 같다 */
 .slot { display: flex; align-items: flex-end; height: 218px; }
+
+/* 왼쪽(책 정보) 쪽이 위 규칙의 아래 여백 때문에 오른쪽보다 낮아지지 않게 */
+.leaf .face { margin: 0; }

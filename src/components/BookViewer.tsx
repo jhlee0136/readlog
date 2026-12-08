@@ -25,6 +25,9 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
   const [imgOk, setImgOk] = useState(true);
   const [scan, setScan] = useState(false);
   const [scanFile, setScanFile] = useState<File | undefined>();
+  // 좁은 화면(휴대폰)에서는 두 쪽을 나란히 펼칠 수 없어서 한 쪽씩 보여 준다: 책 정보 ↔ 글귀
+  const [side, setSide] = useState<'info' | 'quotes'>('info');
+  const swipe = useRef<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [review, setReview] = useState(r.review ?? '');
   const dirty = review !== (r.review ?? '');
@@ -153,8 +156,19 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
 
   return (
     <div className="overlay" onClick={close}>
-      <div className="stage" onClick={(e) => e.stopPropagation()}>
-        <div className={`book ${stage}`}>
+      <div
+        className="stage"
+        onClick={(e) => e.stopPropagation()}
+        onTouchStart={(e) => (swipe.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          if (swipe.current == null) return;
+          const dx = e.changedTouches[0].clientX - swipe.current;
+          swipe.current = null;
+          if (dx < -60) setSide('quotes');
+          else if (dx > 60) setSide('info');
+        }}
+      >
+        <div className={`book ${stage} side-${side}`}>
           {/* 맨 아래: 오른쪽 페이지(글귀) */}
           <div className="page right">
             <h3>{readOnly ? '남긴 글귀' : '기록한 글귀'}</h3>
@@ -233,7 +247,6 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
             <div className="face back endpaper" />
           </div>
         </div>
-        <button className="close" onClick={close} aria-label="닫기">×</button>
         {scan && (
           <QuoteScanner
             initialFile={scanFile}
@@ -244,6 +257,13 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
             }}
           />
         )}
+      </div>
+      <button className="close" onClick={close} aria-label="닫기">×</button>
+      <div className="sides" role="group" aria-label="보는 쪽" onClick={(e) => e.stopPropagation()}>
+        <button className={side === 'info' ? 'on' : ''} onClick={() => setSide('info')}>책 정보</button>
+        <button className={side === 'quotes' ? 'on' : ''} onClick={() => setSide('quotes')}>
+          글귀{r.quotes.length > 0 ? ` ${r.quotes.length}` : ''}
+        </button>
       </div>
     </div>
   );
