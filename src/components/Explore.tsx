@@ -4,6 +4,7 @@ import type { Owner } from '../db';
 import { spineStyle, isDone } from '../lib';
 import Shelf from './Shelf';
 import QuoteCard from './QuoteCard';
+import Clubs from './Clubs';
 import { Avatar } from './people';
 import type { usePublicQuotes } from '../social';
 
@@ -29,6 +30,7 @@ const thisYear = String(new Date().getFullYear());
 
 export default function Explore({ readers, following, loading, error, onToggleFollow, search, viewing, person, onView, onOpenBook, quotes, myId, onMyShelf, onOpenMine, onMessage }: Props) {
   const [only, setOnly] = useState(false);
+  const [section, setSection] = useState<'quotes' | 'clubs'>('quotes');
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Owner[]>([]);
   const [searching, setSearching] = useState(false);
@@ -105,8 +107,25 @@ export default function Explore({ readers, following, loading, error, onToggleFo
     window.scrollTo(0, 0);
   };
 
+  const sections = (
+    <div className="sections" role="group" aria-label="둘러보기 종류">
+      <button aria-pressed={section === 'quotes'} onClick={() => setSection('quotes')}>글귀</button>
+      <button aria-pressed={section === 'clubs'} onClick={() => setSection('clubs')}>함께 읽기</button>
+    </div>
+  );
+
+  if (section === 'clubs') {
+    return (
+      <div>
+        {sections}
+        <Clubs myId={myId} />
+      </div>
+    );
+  }
+
   return (
     <div>
+      {sections}
       <h2 className="exh">사람들이 밑줄 그은 문장</h2>
 
       <div className="exbar">

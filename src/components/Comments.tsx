@@ -8,9 +8,10 @@ interface Props {
   ownerIsMe: boolean; // 내 글이면 남의 댓글도 지울 수 있다
   onSend: (body: string) => Promise<void> | void;
   onDelete: (commentId: string) => void;
+  canWrite?: boolean; // 모임에 참여하지 않으면 읽기만
 }
 
-export default function Comments({ comments, myId, ownerIsMe, onSend, onDelete }: Props) {
+export default function Comments({ comments, myId, ownerIsMe, onSend, onDelete, canWrite = true }: Props) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -30,7 +31,7 @@ export default function Comments({ comments, myId, ownerIsMe, onSend, onDelete }
 
   return (
     <div className="fcomments">
-      {comments.length === 0 && <p className="muted small">첫 댓글을 남겨 보세요.</p>}
+      {comments.length === 0 && <p className="muted small">{canWrite ? '첫 댓글을 남겨 보세요.' : '아직 댓글이 없어요.'}</p>}
       {comments.map((c) => (
         <div key={c.id} className="fc">
           <Avatar o={c.author} />
@@ -47,6 +48,7 @@ export default function Comments({ comments, myId, ownerIsMe, onSend, onDelete }
           </div>
         </div>
       ))}
+      {canWrite && (
       <form
         className="fform"
         onSubmit={(e) => {
@@ -57,6 +59,7 @@ export default function Comments({ comments, myId, ownerIsMe, onSend, onDelete }
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="댓글 남기기" aria-label="댓글 입력" />
         <button className="primary sm" disabled={!text.trim() || busy}>등록</button>
       </form>
+      )}
     </div>
   );
 }

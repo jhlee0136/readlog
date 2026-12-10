@@ -908,3 +908,34 @@ body { overflow-wrap: anywhere; }
 .datehelp p { margin: 0; flex: 1 1 180px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .datehelp button { min-height: 36px; font-size: 13px; font-weight: 600; color: var(--accent); }
 .tby { margin: 0 0 12px; font-size: 12.5px; color: var(--accent); font-weight: 600; text-align: left; }
+
+/* ---------- 함께 읽기 ---------- */
+.sections { display: flex; gap: 24px; max-width: 640px; margin: 0 auto 20px; border-bottom: 1px solid var(--line); }
+.sections button { min-height: 44px; padding: 0 2px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: 15px; color: var(--muted); }
+.sections button[aria-pressed="true"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+.clubs, .room { max-width: 640px; margin: 0 auto; min-width: 0; }
+.clubs h3 { margin: 28px 0 8px; font-family: var(--serif); font-weight: 600; font-size: 16px; }
+.newclub { width: 100%; }
+.clubcard { display: flex; gap: 14px; align-items: center; width: 100%; padding: 12px 2px; border-bottom: 1px solid var(--line); text-align: left; white-space: normal; }
+.clubcard .hcover { width: 52px; height: 76px; }
+.clubbook { display: flex; gap: 12px; align-items: center; }
+.dialog textarea, .compose textarea { width: 100%; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; font: inherit; font-size: 16px; line-height: 1.6; color: var(--ink); }
+.roomhead { display: flex; gap: 16px; align-items: flex-start; margin-top: 12px; }
+.roomhead .hcover { width: 72px; height: 104px; }
+.roomhead > div { min-width: 0; }
+.roomhead h2 { margin: 0 0 4px; font-family: var(--serif); font-weight: 600; font-size: 20px; line-height: 1.4; }
+.roomhead p { margin: 2px 0; }
+.roomintro { margin: 14px 0 0; line-height: 1.7; white-space: pre-wrap; }
+.roomacts { display: flex; justify-content: flex-end; margin: 12px 0 16px; }
+.compose { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.composerow { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.post { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.post header { display: flex; align-items: center; gap: 10px; }
+.pwho { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35; }
+.pkind { flex: none; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #2f545c17; color: var(--accent); }
+.pkind.question { background: #e8dbb270; color: #6d5512; }
+.pkind.feeling { background: #b9674c1c; color: #8d432d; }
+.pbody { margin: 10px 0 0; line-height: 1.75; white-space: pre-wrap; }
+.spoiler { width: 100%; margin-top: 10px; padding: 16px; border: 1px dashed #bdb7a8; border-radius: 8px; font-size: 13.5px; color: var(--muted); white-space: normal; }
+.pacts { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.pacts > button:first-child { min-height: 36px; font-size: 13.5px; font-weight: 600; color: var(--accent); }
