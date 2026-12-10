@@ -77,6 +77,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
     });
     setQuote('');
     setPage('');
+    (document.activeElement as HTMLElement | null)?.blur(); // 키보드를 내려 방금 저장한 글귀가 보이게
   };
 
   const kdcLabel = KDC_CLASSES.find((c) => c.code === r.kdc);
@@ -216,7 +217,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
       >
         <div className={`book ${stage} side-${side}`}>
           {/* 맨 아래: 오른쪽 페이지(글귀) */}
-          <div className="page right">
+          <div className={`page right ${quote ? 'writing' : ''}`}>
             <h3>{readOnly ? '남긴 글귀' : '기록한 글귀'}</h3>
             <QuotePager
               quotes={r.quotes}
