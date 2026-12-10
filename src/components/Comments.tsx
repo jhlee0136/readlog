@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import type { Comment } from '../db';
+import { Avatar, ago } from './people';
+
+interface Props {
+  comments: Comment[];
+  myId: string;
+  ownerIsMe: boolean; // 내 글이면 남의 댓글도 지울 수 있다
+  onSend: (body: string) => Promise<void> | void;
+  onDelete: (commentId: string) => void;
+}
+
+export default function Comments({ comments, myId, ownerIsMe, onSend, onDelete }: Props) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const send = async () => {
+    const body = text.trim();
+    if (!body || busy) return;
+    setBusy(true);
+    try {
+      await onSend(body);
+      setText('');
+    } catch {
+      // 오류 안내는 목록 위에 뜬다. 입력한 글은 남겨 둔다.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fcomments">
+      {comments.length === 0 && <p className="muted small">첫 댓글을 남겨 보세요.</p>}
+      {comments.map((c) => (
+        <div key={c.id} className="fc">
+          <Avatar o={c.author} />
+          <div className="fcbody">
+            <p>
+              <strong>{c.author.id === myId ? '나' : c.author.name}</strong> {c.body}
+            </p>
+            <span className="muted small">
+              {ago(c.createdAt)}
+              {(c.author.id === myId || ownerIsMe) && (
+                <button className="link" onClick={() => onDelete(c.id)}>삭제</button>
+              )}
+            </span>
+          </div>
+        </div>
+      ))}
+      <form
+        className="fform"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="댓글 남기기" aria-label="댓글 입력" />
+        <button className="primary sm" disabled={!text.trim() || busy}>등록</button>
+      </form>
+    </div>
+  );
+}

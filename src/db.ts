@@ -10,7 +10,7 @@ export interface Owner {
 }
 
 const MINE = '*, books(*), quotes(*)';
-const OTHERS = '*, books(*), quotes(*), profiles(id, handle, display_name, avatar_url, bio)';
+const OTHERS = '*, books(*), quotes(*), profiles!readings_user_id_fkey(id, handle, display_name, avatar_url, bio)';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
@@ -234,8 +234,8 @@ export interface FeedItem {
 }
 
 const FEED =
-  '*, books(*), quotes(*), profiles(id, handle, display_name, avatar_url, bio),' +
-  ' likes(user_id), comments(id, body, created_at, user_id, profiles(id, handle, display_name, avatar_url))';
+  '*, books(*), quotes(*), profiles!readings_user_id_fkey(id, handle, display_name, avatar_url, bio),' +
+  ' likes(user_id), comments(id, body, created_at, user_id, profiles!comments_user_id_fkey(id, handle, display_name, avatar_url))';
 
 /** 내가 팔로우한 사람(과 나)의 공개·팔로워 공개 기록을 최근 순으로. RLS 가 공개범위를 걸러준다. */
 export async function fetchFeed(uid: string, following: string[]): Promise<FeedItem[]> {

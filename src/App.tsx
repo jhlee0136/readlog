@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { useReadings } from './store';
 import { useExplore } from './community';
 import { useFeed } from './feed';
+import { useMessages, usePublicQuotes } from './social';
 import { useProfile } from './profile';
-import { fetchFollowCounts } from './db';
+import { fetchFollowCounts, type Owner } from './db';
 import { signOut, useAuth, type Me } from './auth';
 import Landing from './components/Landing';
 import TabIcon from './components/TabIcon';
@@ -13,12 +14,13 @@ import Summary from './components/Summary';
 import Calendar from './components/Calendar';
 import Explore from './components/Explore';
 import Feed from './components/Feed';
+import Messages from './components/Messages';
 import ProfileDialog from './components/ProfileDialog';
 import Wrapped, { type SocialStats } from './components/Wrapped';
 import BookViewer from './components/BookViewer';
 import AddBookDialog from './components/AddBookDialog';
 
-type Tab = 'today' | 'shelf' | 'calendar' | 'feed' | 'explore' | 'wrapped';
+type Tab = 'dm' | 'today' | 'shelf' | 'calendar' | 'feed' | 'explore' | 'wrapped';
 
 export default function App() {
   const { me, ready, enabled } = useAuth();
@@ -34,6 +36,7 @@ function Main({ me }: { me: Me | null }) {
   const explore = useExplore(me, tab === 'explore');
   const [open, setOpen] = useState<{ id: string; mine: boolean } | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [viewingPerson, setViewingPerson] = useState<Owner | null>(null);
   const [adding, setAdding] = useState<{ start?: string; end?: string } | null>(null);
   const social = !!me;
   const [follow, setFollow] = useState<{ followers: number; following: number } | null>(null);
@@ -42,12 +45,16 @@ function Main({ me }: { me: Me | null }) {
   }, [tab, me]);
   const socialStats: SocialStats | null = me && follow ? { ...follow, shared: items.filter((r) => r.visibility && r.visibility !== 'private').length } : null;
   const { profile, loaded, save } = useProfile(me);
-  const feed = useFeed(me, tab === 'feed', {
+  const myName: Owner = {
     id: me?.id ?? '',
     handle: profile?.handle ?? '',
     name: profile?.name || me?.name || '독서가',
     avatar: profile?.avatar ?? me?.avatar,
-  });
+  };
+  const feed = useFeed(me, tab === 'feed', myName);
+  const quotes = usePublicQuotes(me, tab === 'explore', myName);
+  const dm = useMessages(me);
+  const [chatWith, setChatWith] = useState<Owner | null>(null);
   const [editing, setEditing] = useState(false);
   const [skipped, setSkipped] = useState(false);
   // 처음 로그인하면 ID 정하기 (나중에 가능)
@@ -66,6 +73,7 @@ function Main({ me }: { me: Me | null }) {
   const go = (t: Tab) => {
     setTab(t);
     if (t === 'explore') setViewing(null);
+    if (t === 'dm') setChatWith(null);
     window.scrollTo(0, 0);
   };
   const tabButton = (id: Tab, label: string) => (
@@ -91,6 +99,11 @@ function Main({ me }: { me: Me | null }) {
           {social && tabButton('explore', '둘러보기')}
           {tabButton('calendar', '달력')}
           {tabButton('wrapped', '책말 결산')}
+          {social && (
+            <button className={`t-dm ${tab === 'dm' ? 'on' : ''}`} aria-current={tab === 'dm' ? 'page' : undefined} onClick={() => go('dm')}>
+              <span>메시지{dm.unread > 0 ? ` ${dm.unread}` : ''}</span>
+            </button>
+          )}
         </nav>
         <button className="primary addbtn" onClick={() => setAdding({})}>+ 책 등록</button>
         <button className={`headwrap ${tab === 'calendar' ? 'on' : ''}`} onClick={() => go('calendar')}>
@@ -101,6 +114,13 @@ function Main({ me }: { me: Me | null }) {
           <TabIcon name="wrapped" />
           <span>책말 결산</span>
         </button>
+        {me && (
+          <button className={`headwrap headdm ${tab === 'dm' ? 'on' : ''}`} onClick={() => go('dm')}>
+            <TabIcon name="dm" />
+            <span>메시지{dm.unread > 0 ? `, 안 읽음 ${dm.unread}개` : ''}</span>
+            {dm.unread > 0 && <b aria-hidden="true">{dm.unread > 99 ? '99+' : dm.unread}</b>}
+          </button>
+        )}
         {me && (
           <div className="me">
             <button className="mebtn" onClick={() => setEditing(true)} aria-label="프로필 수정" title="프로필 수정">
@@ -158,8 +178,30 @@ function Main({ me }: { me: Me | null }) {
             onToggleFollow={explore.toggleFollow}
             search={explore.search}
             viewing={viewing}
+            person={viewingPerson}
             onView={setViewing}
             onOpenBook={(id) => setOpen({ id, mine: false })}
+            quotes={quotes}
+            myId={me?.id ?? ''}
+            onMyShelf={() => go('shelf')}
+            onOpenMine={openMine}
+            onMessage={(to) => {
+              go('dm');
+              setChatWith(to);
+            }}
+          />
+        )}
+        {tab === 'dm' && me && (
+          <Messages
+            dm={dm}
+            partner={chatWith}
+            onOpen={setChatWith}
+            onPerson={(o) => {
+              go('explore');
+              setViewing(o.id);
+              setViewingPerson(o);
+            }}
+            onExplore={() => go('explore')}
           />
         )}
       </main>

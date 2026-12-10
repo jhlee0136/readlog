@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import type { Comment, FeedItem, Owner } from '../db';
+import type { FeedItem } from '../db';
 import { spineStyle } from '../lib';
+import { Avatar, ago } from './people';
+import Comments from './Comments';
 
 interface Props {
   items: FeedItem[];
@@ -15,19 +17,6 @@ interface Props {
   onExplore: () => void;
 }
 
-function ago(iso: string) {
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return '방금';
-  if (s < 3600) return `${Math.floor(s / 60)}분 전`;
-  if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)}일 전`;
-  return iso.slice(0, 10);
-}
-
-function Avatar({ o }: { o: Pick<Owner, 'name' | 'avatar'> }) {
-  return <span className="avatar">{o.avatar ? <img src={o.avatar} alt="" referrerPolicy="no-referrer" /> : o.name[0]}</span>;
-}
-
 function Stars({ v }: { v: number }) {
   const full = Math.floor(v);
   return (
@@ -40,26 +29,10 @@ function Stars({ v }: { v: number }) {
 
 function Card({ it, myId, onLike, onComment, onDeleteComment, onOpenBook }: { it: FeedItem } & Omit<Props, 'items' | 'followingCount' | 'loading' | 'error' | 'onExplore'>) {
   const [show, setShow] = useState(false);
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
   const r = it.reading;
   const done = !!r.endDate;
   const quote = r.quotes[0];
   const s = spineStyle(r);
-
-  const send = async () => {
-    const body = text.trim();
-    if (!body || busy) return;
-    setBusy(true);
-    try {
-      await onComment(r.id, body);
-      setText('');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const canDelete = (c: Comment) => c.author.id === myId || it.mine;
 
   return (
     <article className="fcard">
@@ -104,44 +77,15 @@ function Card({ it, myId, onLike, onComment, onDeleteComment, onOpenBook }: { it
       </div>
 
       {show && (
-        <div className="fcomments">
-          {it.comments.length === 0 && <p className="muted small">첫 댓글을 남겨 보세요.</p>}
-          {it.comments.map((c) => (
-            <div key={c.id} className="fc">
-              <Avatar o={c.author} />
-              <div className="fcbody">
-                <p>
-                  <strong>{c.author.id === myId ? '나' : c.author.name}</strong> {c.body}
-                </p>
-                <span className="muted small">
-                  {ago(c.createdAt)}
-                  {canDelete(c) && (
-                    <>
-                      {' · '}
-                      <button className="link" onClick={() => onDeleteComment(r.id, c.id)}>삭제</button>
-                    </>
-                  )}
-                </span>
-              </div>
-            </div>
-          ))}
-          <form
-            className="fform"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send();
-            }}
-          >
-            <input
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              maxLength={500}
-              placeholder="댓글 남기기"
-              aria-label="댓글 입력"
-            />
-            <button className="primary sm" disabled={!text.trim() || busy}>등록</button>
-          </form>
-        </div>
+        <Comments
+          comments={it.comments}
+          myId={myId}
+          ownerIsMe={it.mine}
+          onSend={async (body) => {
+            await onComment(r.id, body);
+          }}
+          onDelete={(cid) => onDeleteComment(r.id, cid)}
+        />
       )}
     </article>
   );

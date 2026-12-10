@@ -3,6 +3,9 @@ import type { Reader } from '../community';
 import type { Owner } from '../db';
 import { spineStyle } from '../lib';
 import Shelf from './Shelf';
+import QuoteCard from './QuoteCard';
+import { Avatar } from './people';
+import type { usePublicQuotes } from '../social';
 
 interface Props {
   readers: Reader[];
@@ -12,21 +15,19 @@ interface Props {
   onToggleFollow: (id: string) => void;
   search: (q: string) => Promise<Owner[]>;
   viewing: string | null;
+  person: Owner | null; // 메시지 화면에서 넘어온 사람
   onView: (id: string | null) => void;
   onOpenBook: (id: string) => void;
+  quotes: ReturnType<typeof usePublicQuotes>;
+  myId: string;
+  onMyShelf: () => void;
+  onOpenMine: (id: string) => void;
+  onMessage: (to: Owner) => void;
 }
 
 const thisYear = String(new Date().getFullYear());
 
-function Avatar({ r, big }: { r: Pick<Owner, 'name' | 'avatar'>; big?: boolean }) {
-  return (
-    <span className={`avatar ${big ? 'big' : ''}`}>
-      {r.avatar ? <img src={r.avatar} alt="" referrerPolicy="no-referrer" /> : r.name[0]}
-    </span>
-  );
-}
-
-export default function Explore({ readers, following, loading, error, onToggleFollow, search, viewing, onView, onOpenBook }: Props) {
+export default function Explore({ readers, following, loading, error, onToggleFollow, search, viewing, person, onView, onOpenBook, quotes, myId, onMyShelf, onOpenMine, onMessage }: Props) {
   const [only, setOnly] = useState(false);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Owner[]>([]);
@@ -62,7 +63,8 @@ export default function Explore({ readers, following, loading, error, onToggleFo
   const byId = useMemo(() => new Map(readers.map((r) => [r.id, r])), [readers]);
   const toReader = (o: Owner): Reader => byId.get(o.id) ?? { ...o, items: [] };
 
-  const reader = viewing ? byId.get(viewing) ?? (known[viewing] ? { ...known[viewing], items: [] } : undefined) : undefined;
+  const other = viewing ? (person?.id === viewing ? person : undefined) ?? known[viewing] ?? quotes.items.find((x) => x.owner.id === viewing)?.owner : undefined;
+  const reader = viewing ? byId.get(viewing) ?? (other ? { ...other, items: [] } : undefined) : undefined;
 
   if (reader) {
     const done = reader.items.filter((r) => r.endDate).length;
@@ -72,15 +74,18 @@ export default function Explore({ readers, following, loading, error, onToggleFo
       <div>
         <button className="link back" onClick={() => onView(null)}>← 둘러보기</button>
         <header className="rhead">
-          <Avatar r={reader} big />
+          <Avatar o={reader} big />
           <div className="rtext">
             <h2>{reader.name}의 책장 <small>@{reader.handle}</small></h2>
             {reader.bio && <p>{reader.bio}</p>}
             <p className="muted small">공개한 책 {reader.items.length}권, 다 읽은 책 {done}권, 글귀 {quotes}개</p>
           </div>
-          <button className={isF ? 'ghost' : 'primary'} onClick={() => onToggleFollow(reader.id)}>
-            {isF ? '팔로우 중' : '팔로우'}
-          </button>
+          <div className="rbtns">
+            <button className={isF ? 'ghost' : 'primary'} onClick={() => onToggleFollow(reader.id)}>
+              {isF ? '팔로우 중' : '팔로우'}
+            </button>
+            <button className="ghost" onClick={() => onMessage(reader)}>메시지</button>
+          </div>
         </header>
         {reader.items.length === 0 && !isF && (
           <p className="muted small">공개된 책이 아직 없어요. 팔로우하면 "팔로워에게 공개"한 책도 볼 수 있어요.</p>
@@ -91,12 +96,18 @@ export default function Explore({ readers, following, loading, error, onToggleFo
   }
 
   const searchMode = term.length > 0;
-  const base = only ? readers.filter((r) => following.includes(r.id)) : readers;
-  const list = searchMode ? results.map(toReader) : base;
+  const list = searchMode ? results.map(toReader) : [];
+  const feed = only ? quotes.items.filter((x) => following.includes(x.owner.id)) : quotes.items;
+  const openPerson = (o: Owner) => {
+    if (o.id === myId) return onMyShelf();
+    setKnown((k) => ({ ...k, [o.id]: o }));
+    onView(o.id);
+    window.scrollTo(0, 0);
+  };
 
   return (
     <div>
-      <h2 className="exh">다른 사람의 책장을 구경해 보세요.</h2>
+      <h2 className="exh">사람들이 밑줄 그은 문장</h2>
 
       <div className="exbar">
         <div className="search">
@@ -104,7 +115,7 @@ export default function Explore({ readers, following, loading, error, onToggleFo
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="ID 또는 이름으로 찾기"
+            placeholder="ID로 사람 찾기"
             aria-label="사람 검색"
             autoCapitalize="off"
             spellCheck={false}
@@ -121,15 +132,33 @@ export default function Explore({ readers, following, loading, error, onToggleFo
 
       {error && <p className="warn">{error}</p>}
       {searchMode && <p className="muted small">{searching ? '찾는 중…' : `"${term}" 검색 결과 ${list.length}명`}</p>}
-      {!searchMode && loading && readers.length === 0 && <p className="muted">불러오는 중…</p>}
-      {!searchMode && !loading && list.length === 0 && (
-        <div className="empty slim">
-          <p>{only ? '팔로우한 사람의 공개 책장이 아직 없어요.' : '아직 공개된 책장이 없어요.'}</p>
-          <p className="muted small">위 검색창에서 친구의 ID로 찾아보거나, 내 책의 공개 범위를 "전체 공개"로 바꿔 보세요.</p>
-        </div>
-      )}
       {searchMode && !searching && list.length === 0 && (
         <div className="empty slim"><p>일치하는 사람이 없어요.</p></div>
+      )}
+
+      {!searchMode && (
+        <div className="qfeed">
+          {quotes.error && <p className="warn" role="alert">{quotes.error}</p>}
+          {quotes.loading && quotes.items.length === 0 && <p className="muted">불러오는 중…</p>}
+          {!quotes.loading && !quotes.error && feed.length === 0 && (
+            <div className="empty slim">
+              <p>{only ? '팔로우한 사람이 공개한 글귀가 아직 없어요.' : '아직 공개된 글귀가 없어요.'}</p>
+              <p className="muted small">책의 공개 범위를 "전체 공개"로 바꾸면 그 책의 글귀가 여기에 보여요.</p>
+            </div>
+          )}
+          {feed.map((x) => (
+            <QuoteCard
+              key={x.id}
+              q={x}
+              myId={myId}
+              onLike={() => quotes.toggleLike(x.id)}
+              onComment={(body) => quotes.comment(x.id, body)}
+              onDeleteComment={(cid) => quotes.removeComment(x.id, cid)}
+              onPerson={() => openPerson(x.owner)}
+              onBook={() => (x.owner.id === myId ? onOpenMine(x.readingId) : onOpenBook(x.readingId))}
+            />
+          ))}
+        </div>
       )}
 
       <div className="readers">
@@ -139,7 +168,7 @@ export default function Explore({ readers, following, loading, error, onToggleFo
           return (
             <article key={r.id} className="rcard">
               <div className="rtop">
-                <Avatar r={r} />
+                <Avatar o={r} />
                 <div className="rname">
                   <strong>{r.name}</strong>
                   <span className="muted small">@{r.handle}</span>
