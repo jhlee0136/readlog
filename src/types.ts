@@ -3,6 +3,9 @@ export interface Quote {
   text: string;
   page?: number;
   createdAt: string;
+  isPublic?: boolean; // 글귀 공개 (기본 비공개. 책 공개 범위 안에서만 보인다)
+  note?: string; // 글귀에 덧붙인 내 생각 (선택)
+  notePublic?: boolean; // 내 생각도 공개
 }
 
 export type Visibility = 'private' | 'followers' | 'public';

@@ -55,6 +55,7 @@ export default function Today({ items, onOpen, onAdd, onShelf }: Props) {
         <blockquote className={long ? 'long' : ''}>
           <mark>{q.text}</mark>
         </blockquote>
+        {q.note && <p className="mynote">{q.note}</p>}
         <figcaption>
           <button className="tbook" onClick={() => onOpen(r.id)}>
             <span className="nthumb" style={{ background: spineStyle(r).color }}>

@@ -874,3 +874,31 @@ body { overflow-wrap: anywhere; }
 .htext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .htext strong { font-family: var(--serif); font-weight: 600; font-size: 15px; line-height: 1.35; color: var(--ink); }
 .htext span { font-size: 12.5px; color: var(--muted); }
+
+/* ---------- 내 생각 · 공개 토글 ---------- */
+.mynote { margin: 12px 0 0; padding: 10px 12px; background: #2f545c0f; border-radius: 6px; font-family: var(--sans, inherit); font-size: 13.5px; line-height: 1.65; color: var(--ink); white-space: pre-wrap; text-align: left; }
+.toggles { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.tgl { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; color: var(--muted); }
+.tgl i { position: relative; width: 34px; height: 20px; border-radius: 10px; background: #cfccc2; transition: background .2s; }
+.tgl i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform .2s; }
+.tgl[aria-checked="true"] { color: var(--ink); font-weight: 600; }
+.tgl[aria-checked="true"] i { background: var(--accent); }
+.tgl[aria-checked="true"] i::after { transform: translateX(14px); }
+.pubhint { margin: 2px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.vispick { display: inline-flex; gap: 2px; padding: 3px; background: #efede7; border-radius: 9px; }
+.vispick button { min-height: 30px; padding: 0 12px; border-radius: 7px; font-size: 13px; color: var(--muted); }
+.vispick button[aria-pressed="true"] { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px #3a302026; }
+.visfield { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--muted); }
+.visfield .vispick button { min-height: 36px; padding: 0 16px; }
+
+/* 글귀를 쓰는 동안에만 보이는 선택 항목 */
+.qextra { display: none; flex-direction: column; gap: 4px; align-items: flex-start; margin-top: 6px; }
+.page.right.writing .qextra, .page.right:has(.qadd textarea:focus) .qextra { display: flex; }
+.addnote { min-height: 32px; font-size: 13px; font-weight: 600; color: var(--accent); }
+.notein { width: 100%; resize: none; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; font: inherit; font-size: 13.5px; line-height: 1.6; color: var(--ink); }
+@supports (-webkit-touch-callout: none) { .notein { font-size: 16px; } }
+
+.qtools { display: inline-flex; gap: 14px; }
+.noteedit { margin-top: 12px; }
+.noteedit > div { display: flex; justify-content: flex-end; gap: 16px; margin-top: 4px; }
+.tcard .mynote { margin: 18px 0 0; }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Reading } from './types';
 import type { Me } from './auth';
 import { supabase } from './supabase';
-import { deleteQuote, deleteReading, fetchMine, insertQuote, insertReading, updateReading } from './db';
+import { deleteQuote, deleteReading, fetchMine, insertQuote, insertReading, updateQuote, updateReading } from './db';
 
 // 로그인(Supabase) 모드: 내 계정의 DB에 저장.  로컬 모드: 이 브라우저(localStorage)에만 저장.
 const keyOf = (uid: string | null) => (uid ? `readlog.v1.${uid}` : 'readlog.v1');
@@ -94,6 +94,12 @@ export function useReadings(me: Me | null) {
         const oldIds = new Set(old.quotes.map((q) => q.id));
         const newIds = new Set(quotes.map((q) => q.id));
         quotes.filter((q) => !oldIds.has(q.id)).forEach((q) => insertQuote(uid!, id, q).catch(fail));
+        quotes.forEach((q) => {
+          const was = old.quotes.find((x) => x.id === q.id);
+          if (was && (was.isPublic !== q.isPublic || was.note !== q.note || was.notePublic !== q.notePublic)) {
+            updateQuote(uid!, q).catch(fail);
+          }
+        });
         old.quotes.filter((q) => !newIds.has(q.id)).forEach((q) => deleteQuote(q.id).catch(fail));
       }
       if (Object.keys(rest).length) {

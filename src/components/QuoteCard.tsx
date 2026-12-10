@@ -31,6 +31,7 @@ export default function QuoteCard({ q, myId, onLike, onComment, onDeleteComment,
       </header>
 
       <blockquote onDoubleClick={() => !q.liked && onLike()}>{q.text}</blockquote>
+      {q.note && <p className="mynote">{q.note}</p>}
 
       <button className="qbook" onClick={onBook}>
         {q.cover && <img src={q.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />}

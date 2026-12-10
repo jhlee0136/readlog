@@ -27,6 +27,7 @@ export interface PublicQuote {
   id: string;
   text: string;
   page?: number;
+  note?: string; // 글쓴이가 공개한 생각
   at: string;
   owner: Owner;
   readingId: string;
@@ -41,6 +42,7 @@ export interface PublicQuote {
 // 테이블 사이의 길이 여러 개라서, 어떤 관계로 profiles 를 가져올지 (!...) 꼭 적어야 한다
 const QUOTES =
   'id, text, page, created_at, user_id,' +
+  ' quote_notes(body, is_public),' +
   ' profiles!quotes_user_id_fkey(handle, display_name, avatar_url, bio),' +
   ' readings!inner(id, visibility, books(title, author, cover_url)),' +
   ' quote_likes(user_id),' +
@@ -51,6 +53,7 @@ async function fetchPublicQuotes(uid: string): Promise<PublicQuote[]> {
     .from('quotes')
     .select(QUOTES)
     .eq('readings.visibility', 'public')
+    .eq('is_public', true)
     .order('created_at', { ascending: false })
     .limit(60);
   if (error) throw new Error(error.message);
@@ -58,10 +61,12 @@ async function fetchPublicQuotes(uid: string): Promise<PublicQuote[]> {
     const reading = one(q.readings) ?? {};
     const book = one(reading.books) ?? {};
     const likes: Row[] = q.quote_likes ?? [];
+    const note = one(q.quote_notes);
     return {
       id: q.id,
       text: q.text,
       page: q.page ?? undefined,
+      note: note?.is_public ? note.body : undefined, // 내 글귀라도 비공개 생각은 여기에 안 보인다
       at: q.created_at,
       owner: toOwner(q.user_id, one(q.profiles)),
       readingId: reading.id,

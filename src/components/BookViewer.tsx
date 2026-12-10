@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Reading, Visibility } from '../types';
-import { KDC_CLASSES, VISIBILITY, todayStr, uid } from '../lib';
+import type { Reading } from '../types';
+import { KDC_CLASSES, todayStr, uid } from '../lib';
+import { Toggle, VisibilityPick } from './Toggles';
 import QuoteScanner from './QuoteScanner';
 import QuotePager from './QuotePager';
 
@@ -24,6 +25,10 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
   const [stage, setStage] = useState<Stage>('pull');
   const [quote, setQuote] = useState('');
   const [page, setPage] = useState('');
+  const [note, setNote] = useState(''); // 내 생각 (선택)
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [isPublic, setPublic] = useState(false);
+  const [notePublic, setNotePublic] = useState(false);
   const [imgOk, setImgOk] = useState(true);
   const [arrived, setArrived] = useState(false); // 책이 정면까지 다 나왔는지
   const [coverReady, setCoverReady] = useState(!r.cover); // 표지 그림을 다 불러왔는지
@@ -72,11 +77,27 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
   const addQuote = () => {
     const text = quote.trim();
     if (!text) return;
+    const thought = note.trim();
     onUpdate({
-      quotes: [...r.quotes, { id: uid(), text, page: page ? Number(page) : undefined, createdAt: todayStr() }],
+      quotes: [
+        ...r.quotes,
+        {
+          id: uid(),
+          text,
+          page: page ? Number(page) : undefined,
+          createdAt: todayStr(),
+          isPublic,
+          note: thought || undefined,
+          notePublic: !!thought && isPublic && notePublic,
+        },
+      ],
     });
     setQuote('');
     setPage('');
+    setNote('');
+    setNoteOpen(false);
+    setPublic(false);
+    setNotePublic(false);
     (document.activeElement as HTMLElement | null)?.blur(); // 키보드를 내려 방금 저장한 글귀가 보이게
   };
 
@@ -130,18 +151,9 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
         </div>
         {!readOnly && showVisibility && (
           <div>
-            <dt>공개 범위</dt>
+            <dt>책 공개</dt>
             <dd>
-              <select
-                className="plainsel"
-                value={r.visibility ?? 'private'}
-                onChange={(e) => onUpdate({ visibility: e.target.value as Visibility })}
-                aria-label="공개 범위"
-              >
-                {VISIBILITY.map((v) => (
-                  <option key={v.value} value={v.value}>{v.label}</option>
-                ))}
-              </select>
+              <VisibilityPick value={r.visibility ?? 'private'} onChange={(v) => onUpdate({ visibility: v })} />
             </dd>
           </div>
         )}
@@ -217,12 +229,15 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
       >
         <div className={`book ${stage} side-${side}`}>
           {/* 맨 아래: 오른쪽 페이지(글귀) */}
-          <div className={`page right ${quote ? 'writing' : ''}`}>
+          <div className={`page right ${quote || note ? 'writing' : ''}`}>
             <h3>{readOnly ? '남긴 글귀' : '기록한 글귀'}</h3>
             <QuotePager
               quotes={r.quotes}
               readOnly={readOnly}
               onDelete={(id) => onUpdate({ quotes: r.quotes.filter((x) => x.id !== id) })}
+              onChange={(q) => onUpdate({ quotes: r.quotes.map((x) => (x.id === q.id ? q : x)) })}
+              shareable={showVisibility}
+              bookPrivate={(r.visibility ?? 'private') === 'private'}
               onSwipeBack={() => setSide('info')}
             />
             {!readOnly && (
@@ -234,6 +249,32 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                   rows={2}
                   className="ruled"
                 />
+                {/* 글귀를 쓰기 시작하면 나오는 선택 항목들 */}
+                <div className="qextra">
+                  {noteOpen ? (
+                    <textarea
+                      className="notein"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="이 글귀를 읽고 든 생각 (선택)"
+                      rows={3}
+                      maxLength={1000}
+                      aria-label="내 생각"
+                      autoFocus
+                    />
+                  ) : (
+                    <button type="button" className="addnote" onClick={() => setNoteOpen(true)}>+ 내 생각 덧붙이기</button>
+                  )}
+                  {showVisibility && (
+                    <div className="toggles">
+                      <Toggle label="글귀 공개" on={isPublic} onChange={setPublic} />
+                      {note.trim() && <Toggle label="생각 공개" on={isPublic && notePublic} onChange={setNotePublic} disabled={!isPublic} />}
+                    </div>
+                  )}
+                  {showVisibility && isPublic && (r.visibility ?? 'private') === 'private' && (
+                    <p className="pubhint">책이 비공개라 아직 나만 볼 수 있어요. 책 정보 쪽에서 책 공개를 바꿔 주세요.</p>
+                  )}
+                </div>
                 <div className="qrow">
                   <input type="number" min={1} value={page} onChange={(e) => setPage(e.target.value)} placeholder="쪽" />
                   <button className="iconbtn" onClick={() => fileRef.current?.click()} title="사진에서 글귀 가져오기" aria-label="사진에서 글귀 가져오기">+</button>

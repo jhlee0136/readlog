@@ -66,6 +66,7 @@ function Card({ it, myId, onLike, onComment, onDeleteComment, onOpenBook }: { it
           {quote.page ? <cite> p.{quote.page}</cite> : null}
         </blockquote>
       )}
+      {quote?.note && <p className="mynote">{quote.note}</p>}
 
       <div className="factions">
         <button className={`fbtn ${it.liked ? 'on' : ''}`} onClick={() => onLike(r.id)} aria-pressed={it.liked}>

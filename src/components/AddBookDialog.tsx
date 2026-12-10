@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Reading, Visibility } from '../types';
-import { KDC_CLASSES, VISIBILITY, lookupIsbn, searchTitle, todayStr, uid, type BookHit } from '../lib';
+import { VisibilityPick } from './Toggles';
+import { KDC_CLASSES, lookupIsbn, searchTitle, todayStr, uid, type BookHit } from '../lib';
 
 interface Props {
   initialStart?: string;
@@ -170,14 +171,10 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
         </div>
 
         {showVisibility && (
-          <label>
-            공개 범위
-            <select value={visibility} onChange={(e) => setVisibility(e.target.value as Visibility)}>
-              {VISIBILITY.map((v) => (
-                <option key={v.value} value={v.value}>{v.label}</option>
-              ))}
-            </select>
-          </label>
+          <div className="visfield">
+            <span>책 공개</span>
+            <VisibilityPick value={visibility} onChange={setVisibility} />
+          </div>
         )}
 
         <div className="actions">

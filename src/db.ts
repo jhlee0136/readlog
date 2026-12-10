@@ -9,8 +9,9 @@ export interface Owner {
   bio?: string;
 }
 
-const MINE = '*, books(*), quotes(*)';
-const OTHERS = '*, books(*), quotes(*), profiles!readings_user_id_fkey(id, handle, display_name, avatar_url, bio)';
+const QUOTES = 'quotes(*, quote_notes(body, is_public))';
+const MINE = `*, books(*), ${QUOTES}`;
+const OTHERS = `*, books(*), ${QUOTES}, profiles!readings_user_id_fkey(id, handle, display_name, avatar_url, bio)`;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
@@ -27,12 +28,18 @@ function toReading(row: Row): Reading {
   const b = row.books ?? {};
   const quotes: Quote[] = [...(row.quotes ?? [])]
     .sort((a: Row, z: Row) => String(a.created_at).localeCompare(String(z.created_at)))
-    .map((q: Row) => ({
-      id: q.id,
-      text: q.text,
-      page: q.page ?? undefined,
-      createdAt: String(q.created_at).slice(0, 10),
-    }));
+    .map((q: Row) => {
+      const n: Row | undefined = Array.isArray(q.quote_notes) ? q.quote_notes[0] : q.quote_notes ?? undefined;
+      return {
+        id: q.id,
+        text: q.text,
+        page: q.page ?? undefined,
+        createdAt: String(q.created_at).slice(0, 10),
+        isPublic: !!q.is_public,
+        note: n?.body ?? undefined,
+        notePublic: !!n?.is_public,
+      };
+    });
   return {
     id: row.id,
     isbn: row.isbn,
@@ -105,8 +112,29 @@ export async function deleteReading(id: string) {
 
 export async function insertQuote(uid: string, readingId: string, q: Quote) {
   check(
-    await db().from('quotes').insert({ id: q.id, reading_id: readingId, user_id: uid, text: q.text, page: q.page ?? null }),
+    await db()
+      .from('quotes')
+      .insert({ id: q.id, reading_id: readingId, user_id: uid, text: q.text, page: q.page ?? null, is_public: !!q.isPublic }),
   );
+  if (q.note) await saveNote(uid, q);
+}
+
+async function saveNote(uid: string, q: Quote) {
+  if (!q.note) {
+    check(await db().from('quote_notes').delete().eq('quote_id', q.id));
+    return;
+  }
+  check(
+    await db()
+      .from('quote_notes')
+      .upsert({ quote_id: q.id, user_id: uid, body: q.note, is_public: !!q.notePublic }, { onConflict: 'quote_id' }),
+  );
+}
+
+/** 이미 저장한 글귀의 공개 여부·내 생각 고치기 */
+export async function updateQuote(uid: string, q: Quote) {
+  check(await db().from('quotes').update({ is_public: !!q.isPublic }).eq('id', q.id));
+  await saveNote(uid, q);
 }
 
 export async function deleteQuote(id: string) {
@@ -234,8 +262,14 @@ export interface FeedItem {
 }
 
 const FEED =
-  '*, books(*), quotes(*), profiles!readings_user_id_fkey(id, handle, display_name, avatar_url, bio),' +
+  `*, books(*), ${QUOTES}, profiles!readings_user_id_fkey(id, handle, display_name, avatar_url, bio),` +
   ' likes(user_id), comments(id, body, created_at, user_id, profiles!comments_user_id_fkey(id, handle, display_name, avatar_url))';
+
+/** 남에게 보이는 모습. 피드에서는 내 기록도 공개한 글귀·생각만 보여 준다 */
+const asShown = (r: Reading): Reading => ({
+  ...r,
+  quotes: r.quotes.filter((q) => q.isPublic).map((q) => (q.notePublic ? q : { ...q, note: undefined })),
+});
 
 /** 내가 팔로우한 사람(과 나)의 공개·팔로워 공개 기록을 최근 순으로. RLS 가 공개범위를 걸러준다. */
 export async function fetchFeed(uid: string, following: string[]): Promise<FeedItem[]> {
@@ -276,7 +310,7 @@ export async function fetchFeed(uid: string, following: string[]): Promise<FeedI
         bio: p?.bio ?? undefined,
       },
       mine: row.user_id === uid,
-      reading: toReading(row),
+      reading: asShown(toReading(row)),
       likes: likes.length,
       liked: likes.some((l) => l.user_id === uid),
       comments,
