@@ -17,6 +17,7 @@ interface Props {
 // 책장에서 꺼내짐(pull) → 표지가 정면으로(cover) → 표지와 속지가 차례로 넘어가며 펼쳐짐(open)
 type Stage = 'pull' | 'cover' | 'open';
 
+const COVER_HOLD = 500; // 표지를 보여 주는 시간(ms)
 const LEAVES = [0, 1, 2, 3, 4]; // 넘어가는 속지 수 (마지막 장 뒷면이 정보 페이지)
 
 export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, readOnly, ownerName, showVisibility }: Props) {
@@ -24,6 +25,8 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
   const [quote, setQuote] = useState('');
   const [page, setPage] = useState('');
   const [imgOk, setImgOk] = useState(true);
+  const [arrived, setArrived] = useState(false); // 책이 정면까지 다 나왔는지
+  const [coverReady, setCoverReady] = useState(!r.cover); // 표지 그림을 다 불러왔는지
   const [scan, setScan] = useState(false);
   const [scanFile, setScanFile] = useState<File | undefined>();
   // 좁은 화면(휴대폰)에서는 두 쪽을 나란히 펼칠 수 없어서 한 쪽씩 보여 준다: 책 정보 ↔ 글귀
@@ -47,15 +50,24 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
 
   useEffect(() => {
     const t1 = setTimeout(() => setStage('cover'), 40);
-    const t2 = setTimeout(() => setStage('open'), 900);
+    const t2 = setTimeout(() => setArrived(true), 1040); // .book 이 움직이는 시간(1초)이 끝난 때
+    const t3 = setTimeout(() => setCoverReady(true), 4000); // 그림이 너무 늦으면 더 기다리지 않는다
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
     window.addEventListener('keydown', esc);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      clearTimeout(t3);
       window.removeEventListener('keydown', esc);
     };
   }, []);
+
+  // 표지가 정면에 보이고 그림까지 뜬 뒤 0.5초 보여 주고 책장을 넘긴다
+  useEffect(() => {
+    if (!arrived || !coverReady) return;
+    const t = setTimeout(() => setStage('open'), COVER_HOLD);
+    return () => clearTimeout(t);
+  }, [arrived, coverReady]);
 
   const addQuote = () => {
     const text = quote.trim();
@@ -261,7 +273,15 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
           <div className="cover">
             <div className="face front">
               {imgOk && r.cover ? (
-                <img src={r.cover} alt={r.title} onError={() => setImgOk(false)} />
+                <img
+                  src={r.cover}
+                  alt={r.title}
+                  onLoad={() => setCoverReady(true)}
+                  onError={() => {
+                    setImgOk(false);
+                    setCoverReady(true);
+                  }}
+                />
               ) : (
                 <div className="nocover">
                   <strong>{r.title}</strong>
