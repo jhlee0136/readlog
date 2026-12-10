@@ -846,3 +846,20 @@ textarea.ruled, .qrow input { border-radius: 0; }
   .qadd textarea.ruled { font-size: .8em; }
   .qadd textarea.ruled::placeholder { font-size: 1em; }
 }
+
+/* ---------- 넘침 방지 ----------
+   1) 띄어쓰기 없는 긴 글(주소, 긴 아이디)도 칸 안에서 줄을 바꾼다
+   2) 격자·가로 배치의 칸은 내용이 길어도 부모보다 넓어지지 않는다
+   3) button 은 기본이 nowrap 이라, 제목이나 문장을 담은 버튼은 풀어 준다 */
+body { overflow-wrap: anywhere; }
+.app, main { min-width: 0; }
+.flist { grid-template-columns: minmax(0, 1fr); }
+.fcard, .qcard, .tcard, .fcard > *, .qcard > *, .tcard > * { min-width: 0; }
+.fbook, .fbook *, .qwho, .qwho *, .qbook, .qbook *, .tbook, .tbook *, .nowcard, .nowcard *, .dmrow, .dmrow * { white-space: normal; }
+.summary > *, .nowreading > *, .ninfo { min-width: 0; max-width: 100%; }
+.nowcard { max-width: 100%; }
+/* 메시지 목록은 이름과 마지막 말을 한 줄씩만 */
+.dmrow .dmtext > * { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fbook .finfo { flex: 1; }
+.qwho { max-width: 100%; text-align: left; }
+.qwho .rname, .fwho { min-width: 0; }
