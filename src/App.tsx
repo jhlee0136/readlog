@@ -62,35 +62,39 @@ function Main({ me }: { me: Me | null }) {
 
   const openMine = (id: string) => setOpen({ id, mine: true });
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'shelf', label: '책장' },
-    { id: 'calendar', label: '달력' },
-    ...(social ? ([{ id: 'feed', label: '피드' }, { id: 'explore', label: '둘러보기' }] as const) : []),
-    { id: 'wrapped', label: '책말 결산' },
-  ];
+  const go = (t: Tab) => {
+    setTab(t);
+    if (t === 'explore') setViewing(null);
+    window.scrollTo(0, 0);
+  };
+  const tabButton = (id: Tab, label: string) => (
+    <button className={`t-${id} ${tab === id ? 'on' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
+      <TabIcon name={id} />
+      <span>{label}</span>
+    </button>
+  );
 
   return (
     <div className="app">
       <header className="top">
         <h1>읽은 책장</h1>
+        {/* 휴대폰에서는 화면 아래 고정 메뉴바가 된다. 가운데가 책 등록 */}
         <nav className="tabs" aria-label="메뉴">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              className={tab === t.id ? 'on' : ''}
-              aria-current={tab === t.id ? 'page' : undefined}
-              onClick={() => {
-                setTab(t.id);
-                if (t.id === 'explore') setViewing(null);
-                window.scrollTo(0, 0);
-              }}
-            >
-              <TabIcon name={t.id} />
-              <span>{t.label}</span>
-            </button>
-          ))}
+          {tabButton('shelf', '책장')}
+          {social && tabButton('feed', '피드')}
+          <button className="navadd" onClick={() => setAdding({})}>
+            <TabIcon name="add" />
+            <span>책 등록</span>
+          </button>
+          {social && tabButton('explore', '둘러보기')}
+          {tabButton('calendar', '달력')}
+          {tabButton('wrapped', '책말 결산')}
         </nav>
         <button className="primary addbtn" onClick={() => setAdding({})}>+ 책 등록</button>
+        <button className={`headwrap ${tab === 'wrapped' ? 'on' : ''}`} onClick={() => go('wrapped')}>
+          <TabIcon name="wrapped" />
+          <span>책말 결산</span>
+        </button>
         {me && (
           <div className="me">
             <button className="mebtn" onClick={() => setEditing(true)} aria-label="프로필 수정" title="프로필 수정">

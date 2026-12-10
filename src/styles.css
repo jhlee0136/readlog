@@ -606,7 +606,9 @@ textarea.ruled, .qrow input { border-radius: 0; }
 .sides button + button { border-left: 0; }
 
 /* 상단 메뉴 (넓은 화면) */
-.tabicon { display: none; }
+.tabicon, .top .tabs .navadd, .headwrap { display: none; }
+/* 헤더는 스크롤해도 위에 고정 */
+.top { position: sticky; top: 0; z-index: 8; background: var(--wall) var(--grain); }
 .top .tabs button { min-height: var(--tap); border-bottom-width: 2px; font-size: 15px; }
 .top .tabs button.on { font-weight: 600; border-bottom-color: var(--accent); }
 
@@ -644,20 +646,28 @@ textarea.ruled, .qrow input { border-radius: 0; }
 @media (max-width: 720px) {
   /* 입력 글자가 16px 보다 작으면 아이폰이 화면을 확대한다 */
   input, textarea, select, .search input, .fform input { font-size: 16px; }
-  .app { padding: 0 16px calc(150px + env(safe-area-inset-bottom)); }
-  .top { flex-wrap: nowrap; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 0 10px; margin-bottom: 20px; min-height: 64px; }
-  .top h1 { flex: 1; font-size: 18px; }
+  .app { padding: 0 16px calc(90px + env(safe-area-inset-bottom)); }
+  /* 위: 제목 + 책말 결산 + 프로필 */
+  .top { flex-wrap: nowrap; gap: 4px; margin: 0 -16px 20px; padding: calc(6px + env(safe-area-inset-top)) 10px 6px 16px; min-height: 58px; }
+  .top h1 { flex: 1; font-size: 19px; }
+  .headwrap { display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 10px; }
+  .headwrap span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .headwrap .tabicon { width: 24px; height: 24px; }
+  .headwrap.on { color: var(--accent); background: #2f545c14; }
   .me .headout, .me .mebtn .small { display: none; }
   .mebtn { min-width: var(--tap); min-height: var(--tap); justify-content: center; }
-  .me .avatar { width: 34px; height: 34px; }
+  .me .avatar { width: 32px; height: 32px; }
+  .addbtn, .top .tabs .t-wrapped { display: none; }
 
-  /* 메뉴는 엄지가 닿는 아래쪽에 고정 */
+  /* 아래: 고정 메뉴바 */
   .top .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; gap: 0; overflow: visible; order: 0; flex-basis: auto; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--paper) var(--grain); border-top: 1px solid var(--line); }
-  .top .tabs button { flex: 1; min-width: 0; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 10px; font-size: 11px; }
-  .top .tabs button.on { color: var(--accent); background: #2f545c14; }
-  .tabicon { display: block; }
-  /* 책 등록은 메뉴 바로 위의 떠 있는 버튼 */
-  .addbtn { position: fixed; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 9; min-height: 50px; border-radius: 25px; padding: 0 22px; box-shadow: 0 10px 20px -8px #14282c99; }
+  .top .tabs button { flex: 1; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 10px; font-size: 11px; }
+  .top .tabs button.on { color: var(--ink); font-weight: 700; }
+  .top .tabs button.on .tabicon { stroke-width: 2.4; }
+  .tabicon { display: block; width: 24px; height: 24px; }
+  .top .tabs .navadd { display: flex; color: var(--accent); }
+  .top .tabs .navadd .tabicon { width: 30px; height: 30px; }
+  .top .tabs .navadd span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   .localnote { margin: -8px 0 20px; }
   .errbar { margin: -8px 0 20px; }

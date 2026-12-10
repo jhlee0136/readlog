@@ -1,5 +1,6 @@
 // 아래 메뉴 아이콘 (선 두께를 맞춘 24px 그림)
 const PATHS: Record<string, string> = {
+  add: 'M7 3.5h10A3.5 3.5 0 0 1 20.5 7v10a3.5 3.5 0 0 1-3.5 3.5H7A3.5 3.5 0 0 1 3.5 17V7A3.5 3.5 0 0 1 7 3.5zM12 8v8M8 12h8',
   shelf: 'M4 4h4v15H4zM10 7h4v12h-4zM16.2 6.4l3.6-.9 3 13.2-3.6.9zM2 21h20',
   calendar: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4',
   feed: 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5',
