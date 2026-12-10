@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Reading } from '../types';
-import { KDC_CLASSES, spineStyle, yearOf } from '../lib';
+import { KDC_CLASSES, isDone, spineStyle, yearLabel, yearOf } from '../lib';
 import Decor from './Decor';
 
 interface Props {
@@ -26,7 +26,7 @@ function group(items: Reading[], mode: Mode): Group[] {
     const years = [...new Set(items.map(yearOf))].sort((a, b) => b - a);
     return years.map((y) => ({
       key: String(y),
-      code: String(y),
+      code: yearLabel(y),
       books: items.filter((r) => yearOf(r) === y).sort((a, b) => a.startDate.localeCompare(b.startDate)),
     }));
   }
@@ -88,7 +88,7 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
         )}
         {years.map((y) => (
           <button key={y} className={year === y ? 'on' : ''} aria-pressed={year === y} onClick={() => setPicked(y)}>
-            <b>{y}</b>
+            <b>{yearLabel(y)}</b>
             <small>{items.filter((r) => yearOf(r) === y).length}권</small>
           </button>
         ))}
@@ -96,7 +96,7 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
 
       <div className="shelves">
         {group(shown, mode).map((g, gi) => {
-          const pages = g.books.reduce((s, r) => s + (r.endDate ? r.pages ?? 0 : 0), 0);
+          const pages = g.books.reduce((s, r) => s + (isDone(r) ? r.pages ?? 0 : 0), 0);
           return (
             <section key={g.key} className="year">
               <h2>
@@ -114,7 +114,7 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
                   return (
                     <span key={r.id} className="slot">
                     <button
-                      className={`spine ${r.endDate ? '' : 'reading'}`}
+                      className={`spine ${isDone(r) ? '' : 'reading'}`}
                       data-v={s.variant}
                       style={{ backgroundColor: s.color, color: s.ink, width: s.width, height: s.height }}
                       onClick={() => onOpen(r.id)}
@@ -123,7 +123,7 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
                       <span className="t">{r.title}</span>
                       <span className="a">{r.author.split(',')[0]}</span>
                       {r.kdc && <span className="sticker">{r.kdc}</span>}
-                      {!r.endDate && <i className="ribbon" />}
+                      {!isDone(r) && <i className="ribbon" />}
                     </button>
                     </span>
                   );

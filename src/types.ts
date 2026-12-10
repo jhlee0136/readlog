@@ -18,8 +18,8 @@ export interface Reading {
   pages: number | null;
   cover: string;
   kdc?: string; // 한국십진분류 주류: '000'~'900'
-  startDate: string; // YYYY-MM-DD
-  endDate?: string; // 다 읽은 날. 없으면 "읽는 중"
+  startDate: string; // YYYY-MM-DD. 모르면 ''
+  endDate?: string; // 다 읽은 날. 시작한 날만 있으면 "읽는 중", 둘 다 없으면 날짜를 모르는 읽은 책
   rating?: number; // 1~5 (0.5 단위 가능)
   review?: string;
   visibility?: Visibility; // 로그인 모드에서만 사용 (기본 비공개)

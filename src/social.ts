@@ -152,6 +152,72 @@ export function usePublicQuotes(me: Me | null, active: boolean, myName: Owner) {
   return { items, loading, error, toggleLike, comment, removeComment };
 }
 
+// ---------- 오늘의 한 문장: 내가 좋아요한 다른 사람의 글귀 ----------
+export interface LikedQuote {
+  id: string;
+  text: string;
+  page?: number;
+  note?: string;
+  owner: Owner;
+  isbn: string;
+  title: string;
+  author: string;
+  cover: string;
+}
+
+// 따로 복사해 두지 않고 볼 때마다 원본을 읽는다.
+// 글쓴이가 지우면 좋아요도 함께 지워지고(cascade), 비공개로 바꾸면 DB 규칙(RLS)이 걸러서 여기서도 사라진다.
+const LIKED =
+  'quotes!inner(id, text, page, user_id, quote_notes(body, is_public),' +
+  ' profiles!quotes_user_id_fkey(handle, display_name, avatar_url),' +
+  ' readings!inner(isbn, books(title, author, cover_url)))';
+
+async function fetchLikedQuotes(uid: string): Promise<LikedQuote[]> {
+  const { data, error } = await db().from('quote_likes').select(LIKED).eq('user_id', uid).limit(500);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as Row[]).flatMap((row) => {
+    const q = one(row.quotes);
+    if (!q || q.user_id === uid) return []; // 내 글귀는 이미 내 기록에 있다
+    const reading = one(q.readings) ?? {};
+    const book = one(reading.books) ?? {};
+    const note = one(q.quote_notes);
+    return [{
+      id: q.id,
+      text: q.text,
+      page: q.page ?? undefined,
+      note: note?.is_public ? note.body : undefined,
+      owner: toOwner(q.user_id, one(q.profiles)),
+      isbn: reading.isbn ?? '',
+      title: book.title ?? '',
+      author: book.author ?? '',
+      cover: book.cover_url ?? '',
+    }];
+  });
+}
+
+/** 오늘 화면을 열 때마다 새로 읽는다. 읽기 전에는 ready=false */
+export function useLikedQuotes(me: Me | null, active: boolean) {
+  const [items, setItems] = useState<LikedQuote[]>([]);
+  const [ready, setReady] = useState(!me);
+
+  useEffect(() => {
+    if (!me || !active) return;
+    let stale = false;
+    fetchLikedQuotes(me.id)
+      .then((list) => !stale && setItems(list))
+      .catch((e) => {
+        console.error(e);
+        if (!stale) setItems([]); // 확인할 수 없으면 남의 글은 보여 주지 않는다
+      })
+      .finally(() => !stale && setReady(true));
+    return () => {
+      stale = true;
+    };
+  }, [me, active]);
+
+  return { items, ready };
+}
+
 // ---------- DM ----------
 export interface Message {
   id: string;

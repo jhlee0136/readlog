@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FeedItem } from '../db';
-import { spineStyle } from '../lib';
+import { isDone, spineStyle } from '../lib';
 import { Avatar, ago } from './people';
 import Comments from './Comments';
 
@@ -30,7 +30,7 @@ function Stars({ v }: { v: number }) {
 function Card({ it, myId, onLike, onComment, onDeleteComment, onOpenBook }: { it: FeedItem } & Omit<Props, 'items' | 'followingCount' | 'loading' | 'error' | 'onExplore'>) {
   const [show, setShow] = useState(false);
   const r = it.reading;
-  const done = !!r.endDate;
+  const done = isDone(r);
   const quote = r.quotes[0];
   const s = spineStyle(r);
 

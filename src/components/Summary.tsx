@@ -1,5 +1,5 @@
 import type { Reading } from '../types';
-import { diffDays, spineStyle, todayStr } from '../lib';
+import { diffDays, isDone, spineStyle, todayStr } from '../lib';
 
 interface Props {
   items: Reading[];
@@ -15,7 +15,7 @@ export default function Summary({ items, onOpen }: Props) {
   const quotes = items.reduce((s, r) => s + r.quotes.filter((q) => q.createdAt.startsWith(year)).length, 0);
   const rated = done.filter((r) => r.rating);
   const avg = rated.length ? (rated.reduce((s, r) => s + (r.rating ?? 0), 0) / rated.length).toFixed(1) : '–';
-  const reading = items.filter((r) => !r.endDate);
+  const reading = items.filter((r) => !isDone(r));
 
   return (
     <section className="summary">

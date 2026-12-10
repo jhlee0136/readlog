@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Reading } from '../types';
-import { KDC_CLASSES, todayStr, uid } from '../lib';
+import { KDC_CLASSES, isDone, todayStr, uid } from '../lib';
 import { Toggle, VisibilityPick } from './Toggles';
 import QuoteScanner from './QuoteScanner';
 import QuotePager from './QuotePager';
@@ -103,7 +103,10 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
 
   const kdcLabel = KDC_CLASSES.find((c) => c.code === r.kdc);
 
-  const period = r.endDate ? `${r.startDate} ~ ${r.endDate}` : `${r.startDate}부터 읽는 중`;
+  const done = isDone(r);
+  const period = r.endDate
+    ? r.startDate ? `${r.startDate} ~ ${r.endDate}` : `${r.endDate}에 다 읽음`
+    : r.startDate ? `${r.startDate}부터 읽는 중` : '날짜 없음';
 
   const info = (
     <>
@@ -157,7 +160,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
             </dd>
           </div>
         )}
-        {r.endDate && (
+        {done && (
           <div>
             <dt>별점</dt>
             <dd>
@@ -179,7 +182,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
         )}
       </dl>
 
-      {r.endDate ? (
+      {done ? (
         readOnly ? (
           <p className="review">{r.review || '남긴 감상이 없습니다.'}</p>
         ) : (

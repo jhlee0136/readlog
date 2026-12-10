@@ -42,7 +42,11 @@ export default function Calendar({ items, onOpen, onRegister }: Props) {
       const bars: Bar[] = [];
       const laneEnd: number[] = [];
       const inWeek = items
-        .map((r) => ({ r, s: r.startDate, e: r.endDate ?? (today < r.startDate ? r.startDate : today) }))
+        .filter((r) => r.startDate || r.endDate) // 날짜를 모르는 책은 달력에 그리지 않는다
+        .map((r) => {
+          const s = r.startDate || r.endDate!; // 다 읽은 날만 알면 그날 하루
+          return { r, s, e: r.endDate ?? (today < s ? s : today) };
+        })
         .filter((x) => x.s <= we && x.e >= ws)
         .sort((a, b) => a.s.localeCompare(b.s));
 

@@ -42,7 +42,8 @@ export function buildStats(items: Reading[], year: number): YearStats {
   const withPages = books.filter((r) => (r.pages ?? 0) > 0);
   const thickest = withPages.sort((a, b) => (b.pages ?? 0) - (a.pages ?? 0))[0];
 
-  const timed = books.map((r) => ({ r, days: diffDays(r.startDate, r.endDate!) + 1 }));
+  // 걸린 날짜는 시작한 날을 아는 책만
+  const timed = books.filter((r) => r.startDate).map((r) => ({ r, days: diffDays(r.startDate, r.endDate!) + 1 }));
   const fastest = [...timed].sort((a, b) => a.days - b.days || (b.r.pages ?? 0) - (a.r.pages ?? 0))[0];
   const slowest = [...timed].sort((a, b) => b.days - a.days)[0];
   const avgDays = timed.length ? Math.round(timed.reduce((s, t) => s + t.days, 0) / timed.length) : 0;

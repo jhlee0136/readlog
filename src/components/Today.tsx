@@ -1,12 +1,32 @@
 import { useMemo, useState } from 'react';
 import type { Reading } from '../types';
+import type { Owner } from '../db';
+import type { LikedQuote } from '../social';
 import { spineStyle, todayStr } from '../lib';
 
 interface Props {
   items: Reading[];
+  liked: LikedQuote[]; // 내가 좋아요한 다른 사람의 글귀
+  likedReady: boolean;
   onOpen: (id: string) => void;
   onAdd: () => void;
   onShelf: () => void;
+  onPerson: (o: Owner) => void;
+}
+
+// 내 글귀든 좋아요한 글귀든 화면에 필요한 모양은 같다
+interface Line {
+  id: string;
+  text: string;
+  page?: number;
+  note?: string;
+  isbn: string;
+  pages: number | null;
+  title: string;
+  author: string;
+  cover: string;
+  mine?: string; // 내 글귀면 그 책 기록의 id
+  by?: Owner; // 남의 글귀면 글쓴이
 }
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -18,15 +38,27 @@ function seed(s: string) {
   return h;
 }
 
-export default function Today({ items, onOpen, onAdd, onShelf }: Props) {
-  const all = useMemo(
-    () => items.flatMap((r) => r.quotes.map((q) => ({ q, r }))).sort((a, b) => a.q.id.localeCompare(b.q.id)),
-    [items],
+export default function Today({ items, liked, likedReady, onOpen, onAdd, onShelf, onPerson }: Props) {
+  const all = useMemo<Line[]>(
+    () =>
+      [
+        ...items.flatMap((r) =>
+          r.quotes.map((q) => ({
+            id: q.id, text: q.text, page: q.page, note: q.note,
+            isbn: r.isbn, pages: r.pages, title: r.title, author: r.author, cover: r.cover, mine: r.id,
+          })),
+        ),
+        ...liked.map(({ owner, ...q }) => ({ ...q, pages: null, by: owner })),
+      ].sort((a, b) => a.id.localeCompare(b.id)),
+    [items, liked],
   );
   const [skip, setSkip] = useState(0); // '다른 문장'을 누른 만큼 건너뛴다
 
   const now = new Date();
   const date = `${now.getMonth() + 1}월 ${now.getDate()}일 ${DOW[now.getDay()]}요일`;
+
+  // 좋아요한 글귀까지 받은 뒤에 고른다 (먼저 보여 주면 문장이 한 번 바뀐다)
+  if (!likedReady) return <p className="muted center">오늘의 문장을 고르는 중…</p>;
 
   if (all.length === 0) {
     const noBooks = items.length === 0;
@@ -43,8 +75,9 @@ export default function Today({ items, onOpen, onAdd, onShelf }: Props) {
     );
   }
 
-  const { q, r } = all[(seed(todayStr()) + skip) % all.length];
+  const q = all[(seed(todayStr()) + skip) % all.length];
   const long = q.text.length > 120;
+  const openSource = () => (q.mine ? onOpen(q.mine) : onPerson(q.by!));
 
   return (
     <section className="today">
@@ -52,19 +85,20 @@ export default function Today({ items, onOpen, onAdd, onShelf }: Props) {
       <p className="tdate">{date}</p>
 
       <figure className="tcard" key={q.id}>
+        {q.by && <p className="tby">내가 좋아한 {q.by.name}님의 글귀</p>}
         <blockquote className={long ? 'long' : ''}>
           <mark>{q.text}</mark>
         </blockquote>
         {q.note && <p className="mynote">{q.note}</p>}
         <figcaption>
-          <button className="tbook" onClick={() => onOpen(r.id)}>
-            <span className="nthumb" style={{ background: spineStyle(r).color }}>
-              {r.cover && <img src={r.cover} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+          <button className="tbook" onClick={openSource}>
+            <span className="nthumb" style={{ background: spineStyle(q as unknown as Reading).color }}>
+              {q.cover && <img src={q.cover} alt="" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.display = 'none')} />}
             </span>
             <span className="ninfo">
-              <strong>{r.title}</strong>
+              <strong>{q.title}</strong>
               <span>
-                {r.author}
+                {q.author}
                 {q.page ? `, ${q.page}쪽` : ''}
               </span>
             </span>
@@ -76,7 +110,7 @@ export default function Today({ items, onOpen, onAdd, onShelf }: Props) {
         {all.length > 1 && (
           <button className="ghost" onClick={() => setSkip((n) => n + 1)}>다른 문장</button>
         )}
-        <button className="primary" onClick={() => onOpen(r.id)}>이 책 펼치기</button>
+        <button className="primary" onClick={openSource}>{q.mine ? '이 책 펼치기' : '이 사람의 책장 보기'}</button>
       </div>
     </section>
   );

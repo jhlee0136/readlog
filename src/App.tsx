@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useReadings } from './store';
 import { useExplore } from './community';
 import { useFeed } from './feed';
-import { useMessages, usePublicQuotes } from './social';
+import { useLikedQuotes, useMessages, usePublicQuotes } from './social';
 import { useProfile } from './profile';
 import { fetchFollowCounts, type Owner } from './db';
 import { signOut, useAuth, type Me } from './auth';
@@ -54,6 +54,7 @@ function Main({ me }: { me: Me | null }) {
   const feed = useFeed(me, tab === 'feed', myName);
   const quotes = usePublicQuotes(me, tab === 'explore', myName);
   const dm = useMessages(me);
+  const liked = useLikedQuotes(me, tab === 'today');
   const [chatWith, setChatWith] = useState<Owner | null>(null);
   const [editing, setEditing] = useState(false);
   const [skipped, setSkipped] = useState(false);
@@ -143,7 +144,19 @@ function Main({ me }: { me: Me | null }) {
       <main>
         {tab !== 'explore' && tab !== 'feed' && loading && <p className="muted center">책장을 불러오는 중…</p>}
         {tab === 'today' && !loading && (
-          <Today items={items} onOpen={openMine} onAdd={() => setAdding({})} onShelf={() => go('shelf')} />
+          <Today
+            items={items}
+            liked={liked.items}
+            likedReady={liked.ready}
+            onOpen={openMine}
+            onAdd={() => setAdding({})}
+            onShelf={() => go('shelf')}
+            onPerson={(o) => {
+              go('explore');
+              setViewing(o.id);
+              setViewingPerson(o);
+            }}
+          />
         )}
         {tab === 'shelf' && !loading && (
           <>

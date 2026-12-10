@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Reader } from '../community';
 import type { Owner } from '../db';
-import { spineStyle } from '../lib';
+import { spineStyle, isDone } from '../lib';
 import Shelf from './Shelf';
 import QuoteCard from './QuoteCard';
 import { Avatar } from './people';
@@ -67,7 +67,7 @@ export default function Explore({ readers, following, loading, error, onToggleFo
   const reader = viewing ? byId.get(viewing) ?? (other ? { ...other, items: [] } : undefined) : undefined;
 
   if (reader) {
-    const done = reader.items.filter((r) => r.endDate).length;
+    const done = reader.items.filter(isDone).length;
     const quotes = reader.items.reduce((s, r) => s + r.quotes.length, 0);
     const isF = following.includes(reader.id);
     return (

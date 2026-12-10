@@ -24,7 +24,12 @@ export function diffDays(a: string, b: string) {
   return Math.round((parse(b).getTime() - parse(a).getTime()) / 86400000);
 }
 
-export const yearOf = (r: Reading) => Number((r.endDate ?? r.startDate).slice(0, 4));
+/** 다 읽은 책인가. 날짜를 하나도 모르는 책은 예전에 읽은 책으로 본다 */
+export const isDone = (r: Reading) => !!r.endDate || !r.startDate;
+
+/** 책장에서 꽂힐 연도. 날짜가 없으면 0 */
+export const yearOf = (r: Reading) => Number((r.endDate || r.startDate).slice(0, 4));
+export const yearLabel = (y: number) => (y ? String(y) : '날짜 없음');
 
 // ---------- 책 정보 (카카오 + 국립중앙도서관, /api/book 서버 함수 경유) ----------
 export interface BookMeta {

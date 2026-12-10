@@ -18,7 +18,7 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [pages, setPages] = useState('');
-  const [start, setStart] = useState(initialStart ?? todayStr());
+  const [start, setStart] = useState(initialStart ?? '');
   const [end, setEnd] = useState(initialEnd ?? '');
   const [status, setStatus] = useState<'idle' | 'loading' | 'not_found' | 'no_key' | 'error'>('idle');
   const [cover, setCover] = useState('');
@@ -72,7 +72,7 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
     fill(h.isbn, h);
   };
 
-  const canSave = isbn && title.trim() && start && (!end || end >= start);
+  const canSave = isbn && title.trim() && (!start || !end || end >= start);
 
   return (
     <div className="overlay" onClick={onCancel}>
@@ -161,13 +161,27 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
 
         <div className="inline two">
           <label>
-            읽기 시작한 날
-            <input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+            읽기 시작한 날 (선택)
+            <input type="date" value={start} max={end || undefined} onChange={(e) => setStart(e.target.value)} />
           </label>
           <label>
-            다 읽은 날 (읽는 중이면 비워두기)
-            <input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
+            다 읽은 날 (선택)
+            <input type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
           </label>
+        </div>
+        <div className="datehelp">
+          <p>
+            {!start && !end
+              ? '날짜를 비워 두면 예전에 읽은 책으로 꽂혀요. 달력에는 보이지 않아요.'
+              : start && !end
+                ? '다 읽은 날을 비워 두면 읽는 중으로 꽂혀요.'
+                : !start
+                  ? '다 읽은 날 하루만 달력에 보여요.'
+                  : '이 기간이 달력에 보여요.'}
+          </p>
+          {!start && !end && (
+            <button type="button" onClick={() => setStart(todayStr())}>오늘부터 읽기</button>
+          )}
         </div>
 
         {showVisibility && (
