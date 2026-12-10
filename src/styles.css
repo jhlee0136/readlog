@@ -553,3 +553,20 @@ blockquote { border-left: 0; padding-left: 0; font-size: 1em; line-height: 1.85;
 .sides button.on { background: var(--ink); color: var(--paper); }
 .page, .quotes { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .page .link.danger { margin-top: .1em; }
+
+/* 글귀: 한 쪽에 하나씩, 넘겨서 읽는다 */
+.pager { flex: 1; min-height: 0; overflow: auto; padding-top: 1em; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.pager p { margin: 0; }
+.qleaf { transform-origin: left center; animation: turn-next .55s cubic-bezier(.3, .6, .2, 1); }
+.qleaf.prev { animation-name: turn-prev; }
+.qleaf blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.qleaf .qmeta { margin-top: .7em; }
+@keyframes turn-next { from { transform: perspective(900px) rotateY(70deg); opacity: 0; } to { transform: perspective(900px) rotateY(0); opacity: 1; } }
+@keyframes turn-prev { from { transform: perspective(900px) rotateY(-70deg); opacity: 0; } to { transform: perspective(900px) rotateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .qleaf { animation: none; } }
+.turner { display: flex; align-items: center; justify-content: space-between; border-top: 1px dotted var(--line); margin: .3em 0 .6em; padding-top: .3em; font-size: .85em; color: var(--muted); }
+.turner button { font-size: 1.7em; line-height: 1; padding: 0 .5em .1em; color: var(--ink); }
+.turner button:disabled { opacity: .25; cursor: default; }
+.qadd textarea.ruled { min-height: 3.8em; }
+.iconbtn { border-color: var(--ink); font-size: 1.35em; width: 1.8em; height: 1.8em; font-weight: 300; }
+.iconbtn:hover { background: var(--ink); color: var(--paper); }

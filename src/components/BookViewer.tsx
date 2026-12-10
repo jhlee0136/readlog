@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Reading, Visibility } from '../types';
 import { KDC_CLASSES, VISIBILITY, todayStr, uid } from '../lib';
 import QuoteScanner from './QuoteScanner';
+import QuotePager from './QuotePager';
 
 interface Props {
   reading: Reading;
@@ -205,41 +206,31 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
           {/* 맨 아래: 오른쪽 페이지(글귀) */}
           <div className="page right">
             <h3>{readOnly ? '남긴 글귀' : '기록한 글귀'}</h3>
-            <ul className="quotes">
-              {r.quotes.length === 0 && <li className="muted noquote">아직 남긴 글귀가 없습니다.</li>}
-              {r.quotes.map((q) => (
-                <li key={q.id}>
-                  <blockquote>{q.text}</blockquote>
-                  <div className="qmeta">
-                    {q.page ? `p.${q.page}` : <span />}
-                    {!readOnly && (
-                      <button className="link" onClick={() => onUpdate({ quotes: r.quotes.filter((x) => x.id !== q.id) })}>
-                        삭제
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <QuotePager
+              quotes={r.quotes}
+              readOnly={readOnly}
+              onDelete={(id) => onUpdate({ quotes: r.quotes.filter((x) => x.id !== id) })}
+              onSwipeBack={() => setSide('info')}
+            />
             {!readOnly && (
               <div className="qadd">
                 <textarea
                   value={quote}
                   onChange={(e) => setQuote(e.target.value)}
                   placeholder="마음에 든 글귀를 적어 보세요"
-                  rows={3}
+                  rows={2}
                   className="ruled"
                 />
                 <div className="qrow">
                   <input type="number" min={1} value={page} onChange={(e) => setPage(e.target.value)} placeholder="쪽" />
-                  <button className="iconbtn" onClick={() => fileRef.current?.click()} title="사진에서 글귀 가져오기" aria-label="사진에서 글귀 가져오기">📷</button>
+                  <button className="iconbtn" onClick={() => fileRef.current?.click()} title="사진에서 글귀 가져오기" aria-label="사진에서 글귀 가져오기">+</button>
                   <input
                     ref={fileRef}
                     type="file"
                     accept="image/*"
                     hidden
                     onChange={(e) => {
-                      // 휴대폰: 사진첩/카메라 선택, PC: 파일 탐색기가 열린다
+                      // 휴대폰: 사진첩에서 선택, PC: 파일 탐색기가 열린다
                       const f = e.target.files?.[0];
                       e.target.value = '';
                       if (f) {
