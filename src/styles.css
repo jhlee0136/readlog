@@ -553,7 +553,7 @@ blockquote { border-left: 0; padding-left: 0; font-size: 1em; line-height: 1.85;
 .pager p { margin: 0; }
 .qleaf { transform-origin: left center; animation: turn-next .55s cubic-bezier(.3, .6, .2, 1); }
 .qleaf.prev { animation-name: turn-prev; }
-.qleaf blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.qleaf blockquote { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8em; }
 .qleaf .qmeta { margin-top: .7em; }
 @keyframes turn-next { from { transform: perspective(900px) rotateY(70deg); opacity: 0; } to { transform: perspective(900px) rotateY(0); opacity: 1; } }
 @keyframes turn-prev { from { transform: perspective(900px) rotateY(-70deg); opacity: 0; } to { transform: perspective(900px) rotateY(0); opacity: 1; } }
