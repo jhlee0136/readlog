@@ -817,3 +817,15 @@ textarea.ruled, .qrow input { border-radius: 0; }
   .chathead { padding-top: calc(6px + env(safe-area-inset-top)); }
   .chatform { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
+
+/* 책 속 버튼은 작게, 테두리 없이 글자만. 누르는 범위는 보이는 것보다 넉넉하게 둔다 */
+.qrow .iconbtn, .qrow .stamp, .memo .stamp { border: 0; border-radius: 0; background: transparent; min-height: 36px; color: var(--accent); }
+.qrow .iconbtn { width: 36px; height: 36px; font-size: 22px; }
+.qrow .stamp, .memo .stamp { padding: 0 4px; font-size: 13.5px; font-weight: 700; }
+.qrow .iconbtn:hover, .qrow .stamp:hover:not(:disabled), .memo .stamp:hover:not(:disabled) { background: transparent; color: var(--ink); }
+.memo .stamp:disabled { color: var(--muted); font-weight: 500; }
+.qrow input { width: 72px; }
+/* 책 정보 / 글귀 전환 */
+.sides { padding: 3px; gap: 2px; border-radius: 9px; }
+.sides button { min-height: 32px; padding: 0 14px; font-size: 13px; border-radius: 7px; }
+@media (max-width: 720px) { .qrow input { min-height: 36px; } }
