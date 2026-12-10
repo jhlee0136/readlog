@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Reading, Visibility } from '../types';
-import { KDC_CLASSES, VISIBILITY, lookupIsbn, todayStr, uid } from '../lib';
+import { KDC_CLASSES, VISIBILITY, lookupIsbn, searchTitle, todayStr, uid, type BookHit } from '../lib';
 
 interface Props {
   initialStart?: string;
@@ -11,7 +11,9 @@ interface Props {
 }
 
 export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSave, showVisibility }: Props) {
-  const [isbn, setIsbn] = useState('');
+  const [query, setQuery] = useState(''); // 제목 또는 ISBN
+  const [picked, setPicked] = useState(''); // 검색 결과에서 고른 책의 ISBN
+  const [hits, setHits] = useState<BookHit[] | null>(null);
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [pages, setPages] = useState('');
@@ -23,14 +25,15 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
   const [visibility, setVisibility] = useState<Visibility>('private');
   const [coverOk, setCoverOk] = useState(true);
 
-  const clean = isbn.replace(/[^0-9X]/gi, '');
-  const validIsbn = clean.length === 13 || clean.length === 10;
+  // 숫자(와 -)로만 된 10·13자리는 ISBN, 나머지는 제목으로 본다
+  const digits = /^[\d\s-]+x?$/i.test(query.trim()) ? query.replace(/[^0-9X]/gi, '') : '';
+  const typedIsbn = digits.length === 13 || digits.length === 10 ? digits : '';
+  const isbn = typedIsbn || picked;
 
-  const find = async () => {
-    if (!validIsbn) return;
+  const fill = async (code: string, hit?: BookHit) => {
     setStatus('loading');
     setCoverOk(true);
-    const r = await lookupIsbn(clean);
+    const r = await lookupIsbn(code);
     if (r.ok) {
       setTitle(r.book.title);
       setAuthor(r.book.author);
@@ -38,13 +41,37 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
       setCover(r.book.cover);
       setKdc(r.book.kdc);
       setStatus('idle');
+    } else if (hit) {
+      setStatus('idle'); // 목록에서 이미 채운 정보를 그대로 쓴다
     } else {
       setCover('');
       setStatus(r.reason);
     }
   };
 
-  const canSave = validIsbn && title.trim() && start && (!end || end >= start);
+  const find = async () => {
+    if (!query.trim() || status === 'loading') return;
+    setHits(null);
+    if (typedIsbn) return fill(typedIsbn);
+    setStatus('loading');
+    const r = await searchTitle(query.trim());
+    if (!r.ok) return setStatus(r.reason);
+    setHits(r.items);
+    setStatus('idle');
+  };
+
+  const choose = (h: BookHit) => {
+    setHits(null);
+    setPicked(h.isbn);
+    setTitle(h.title);
+    setAuthor(h.author);
+    setPages('');
+    setKdc('');
+    setCover(h.cover);
+    fill(h.isbn, h);
+  };
+
+  const canSave = isbn && title.trim() && start && (!end || end >= start);
 
   return (
     <div className="overlay" onClick={onCancel}>
@@ -56,7 +83,7 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
           if (!canSave) return;
           onSave({
             id: uid(),
-            isbn: clean,
+            isbn,
             title: title.trim(),
             author: author.trim(),
             pages: pages ? Number(pages) : null,
@@ -72,20 +99,44 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
         <h2>책 등록</h2>
 
         <label>
-          ISBN (13자리)
+          책 제목 또는 ISBN
           <div className="inline">
             <input
               autoFocus
-              value={isbn}
-              onChange={(e) => { setIsbn(e.target.value); setStatus('idle'); }}
-              placeholder="9788936434267"
-              inputMode="numeric"
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); setStatus('idle'); }}
+              onKeyDown={(e) => {
+                // Enter 는 저장이 아니라 검색. 한글 조합 중의 Enter 는 넘긴다
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                (e.target as HTMLInputElement).blur();
+                find();
+              }}
+              placeholder="예: 소년이 온다"
+              enterKeyHint="search"
             />
-            <button type="button" className="ghost" disabled={!validIsbn || status === 'loading'} onClick={find}>
+            <button type="button" className="ghost" disabled={!query.trim() || status === 'loading'} onClick={find}>
               {status === 'loading' ? '찾는 중…' : '찾기'}
             </button>
           </div>
         </label>
+
+        {hits && hits.length === 0 && <p className="warn">검색 결과가 없어요. 제목을 짧게 줄여 보거나 ISBN으로 찾아 보세요.</p>}
+        {hits && hits.length > 0 && (
+          <ul className="hits" aria-label="검색 결과. 책을 골라 주세요">
+            {hits.map((h) => (
+              <li key={h.isbn}>
+                <button type="button" onClick={() => choose(h)}>
+                  <span className="hcover">{h.cover && <img src={h.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />}</span>
+                  <span className="htext">
+                    <strong>{h.title}</strong>
+                    <span>{[h.author, h.publisher, h.year].filter(Boolean).join(', ')}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="preview">
           <div className="thumb">

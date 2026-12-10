@@ -863,3 +863,14 @@ body { overflow-wrap: anywhere; }
 .fbook .finfo { flex: 1; }
 .qwho { max-width: 100%; text-align: left; }
 .qwho .rname, .fwho { min-width: 0; }
+
+/* ---------- 책 제목 검색 결과 ---------- */
+.hits { list-style: none; margin: -6px 0 0; padding: 0; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid var(--line); }
+.hits li { border-top: 1px solid var(--line); }
+.hits button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 2px; text-align: left; white-space: normal; }
+.hits button:hover { background: #2f545c0d; }
+.hcover { flex: none; width: 40px; height: 58px; background: #e8e4dc; border-radius: 2px; overflow: hidden; }
+.hcover img { width: 100%; height: 100%; object-fit: cover; }
+.htext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.htext strong { font-family: var(--serif); font-weight: 600; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.htext span { font-size: 12.5px; color: var(--muted); }

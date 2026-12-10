@@ -66,7 +66,7 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
     return (
       <div className="empty">
         <p>아직 꽂힌 책이 없어요.</p>
-        <p className="muted">ISBN만 입력하면 표지와 함께 책장에 꽂아드려요.</p>
+        <p className="muted">제목이나 ISBN으로 찾으면 표지와 함께 책장에 꽂아드려요.</p>
         <button className="primary" onClick={onAdd}>첫 책 등록하기</button>
       </div>
     );

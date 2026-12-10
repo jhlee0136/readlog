@@ -40,6 +40,30 @@ export type LookupResult =
   | { ok: true; book: BookMeta }
   | { ok: false; reason: 'not_found' | 'no_key' | 'error' };
 
+export interface BookHit {
+  isbn: string;
+  title: string;
+  author: string;
+  publisher: string;
+  year: string;
+  cover: string;
+}
+
+export type SearchResult =
+  | { ok: true; items: BookHit[] }
+  | { ok: false; reason: 'no_key' | 'error' };
+
+export async function searchTitle(query: string): Promise<SearchResult> {
+  try {
+    const res = await fetch(`/api/book?q=${encodeURIComponent(query)}`);
+    const body = await res.json();
+    if (res.ok && Array.isArray(body.items)) return { ok: true, items: body.items };
+    return { ok: false, reason: body.error === 'no_key' ? 'no_key' : 'error' };
+  } catch {
+    return { ok: false, reason: 'error' };
+  }
+}
+
 export async function lookupIsbn(isbn: string): Promise<LookupResult> {
   try {
     const res = await fetch(`/api/book?isbn=${isbn}`);
