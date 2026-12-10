@@ -8,11 +8,12 @@ interface Props {
   first: boolean; // 처음 ID를 정하는 경우
   onSave: (v: { handle: string; name: string; bio: string }) => Promise<void>;
   onClose: () => void;
+  onSignOut: () => void;
 }
 
 type Check = 'idle' | 'checking' | 'ok' | 'taken' | 'error';
 
-export default function ProfileDialog({ profile, first, onSave, onClose }: Props) {
+export default function ProfileDialog({ profile, first, onSave, onClose, onSignOut }: Props) {
   // 자동으로 붙은 임시 ID(user_…)는 비워서 시작
   const [handle, setHandle] = useState(profile.handleSet ? profile.handle : '');
   const [name, setName] = useState(profile.name);
@@ -99,6 +100,7 @@ export default function ProfileDialog({ profile, first, onSave, onClose }: Props
 
         {err && <p className="warn">{err}</p>}
         <div className="actions">
+          {!first && <button type="button" className="link signout" onClick={onSignOut}>로그아웃</button>}
           <button type="button" className="link" onClick={onClose}>{first ? '나중에' : '취소'}</button>
           <button type="submit" className="primary" disabled={!canSave}>{busy ? '저장 중…' : '저장'}</button>
         </div>

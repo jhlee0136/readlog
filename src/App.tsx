@@ -5,7 +5,8 @@ import { useFeed } from './feed';
 import { useProfile } from './profile';
 import { fetchFollowCounts } from './db';
 import { signOut, useAuth, type Me } from './auth';
-import Login from './components/Login';
+import Landing from './components/Landing';
+import TabIcon from './components/TabIcon';
 import Shelf from './components/Shelf';
 import Summary from './components/Summary';
 import Calendar from './components/Calendar';
@@ -21,7 +22,7 @@ type Tab = 'shelf' | 'calendar' | 'feed' | 'explore' | 'wrapped';
 export default function App() {
   const { me, ready, enabled } = useAuth();
   if (!ready) return <div className="boot" aria-busy="true" />;
-  if (enabled && !me) return <Login />;
+  if (enabled && !me) return <Landing />;
   // key: 계정이 바뀌면 화면 상태를 새로 시작
   return <Main key={me?.id ?? 'local'} me={me} />;
 }
@@ -61,37 +62,44 @@ function Main({ me }: { me: Me | null }) {
 
   const openMine = (id: string) => setOpen({ id, mine: true });
 
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'shelf', label: '책장' },
+    { id: 'calendar', label: '달력' },
+    ...(social ? ([{ id: 'feed', label: '피드' }, { id: 'explore', label: '둘러보기' }] as const) : []),
+    { id: 'wrapped', label: '책말 결산' },
+  ];
+
   return (
     <div className="app">
       <header className="top">
         <h1>읽은 책장</h1>
-        <nav>
-          <button className={tab === 'shelf' ? 'on' : ''} onClick={() => setTab('shelf')}>책장</button>
-          <button className={tab === 'calendar' ? 'on' : ''} onClick={() => setTab('calendar')}>달력</button>
-          {social && <button className={tab === 'feed' ? 'on' : ''} onClick={() => setTab('feed')}>피드</button>}
-          {social && (
+        <nav className="tabs" aria-label="메뉴">
+          {tabs.map((t) => (
             <button
-              className={tab === 'explore' ? 'on' : ''}
+              key={t.id}
+              className={tab === t.id ? 'on' : ''}
+              aria-current={tab === t.id ? 'page' : undefined}
               onClick={() => {
-                setTab('explore');
-                setViewing(null);
+                setTab(t.id);
+                if (t.id === 'explore') setViewing(null);
+                window.scrollTo(0, 0);
               }}
             >
-              둘러보기
+              <TabIcon name={t.id} />
+              <span>{t.label}</span>
             </button>
-          )}
-          <button className={tab === 'wrapped' ? 'on' : ''} onClick={() => setTab('wrapped')}>책말 결산</button>
+          ))}
         </nav>
-        <button className="primary" onClick={() => setAdding({})}>+ 책 등록</button>
+        <button className="primary addbtn" onClick={() => setAdding({})}>+ 책 등록</button>
         {me && (
           <div className="me">
-            <button className="mebtn" onClick={() => setEditing(true)} title="프로필 수정">
+            <button className="mebtn" onClick={() => setEditing(true)} aria-label="프로필 수정" title="프로필 수정">
               <span className="avatar">
                 {me.avatar ? <img src={me.avatar} alt="" referrerPolicy="no-referrer" /> : me.name[0]}
               </span>
               {profile?.handleSet && <span className="muted small">@{profile.handle}</span>}
             </button>
-            <button className="link" onClick={signOut}>로그아웃</button>
+            <button className={`link ${profile ? 'headout' : ''}`} onClick={signOut}>로그아웃</button>
           </div>
         )}
       </header>
@@ -167,6 +175,7 @@ function Main({ me }: { me: Me | null }) {
           profile={profile}
           first={needId}
           onSave={save}
+          onSignOut={signOut}
           onClose={() => {
             setEditing(false);
             setSkipped(true);
