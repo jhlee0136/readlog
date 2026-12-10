@@ -49,6 +49,14 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
     setModeState(m);
     localStorage.setItem(MODE_KEY, m);
   };
+  // 한 번에 한 해의 책장만 보여 준다. '전체'는 분류별에서만 고를 수 있다
+  const [picked, setPicked] = useState<number | 'all' | null>(null);
+  const years = [...new Set(items.map(yearOf))].sort((a, b) => b - a);
+  const year =
+    picked === 'all' && mode === 'kdc' ? 'all'
+    : typeof picked === 'number' && years.includes(picked) ? picked
+    : years[0];
+  const shown = year === 'all' ? items : items.filter((r) => yearOf(r) === year);
 
   if (items.length === 0 && readOnly) {
     return <div className="empty"><p>볼 수 있는 책이 아직 없어요.</p></div>;
@@ -66,13 +74,28 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
 
   return (
     <>
-      <div className="seg" role="group" aria-label="책장 정리 방식">
+      <div className="seg shelfseg" role="group" aria-label="책장 정리 방식">
         <button className={mode === 'time' ? 'on' : ''} onClick={() => setMode('time')}>읽은 순서</button>
         <button className={mode === 'kdc' ? 'on' : ''} onClick={() => setMode('kdc')}>분류별</button>
       </div>
 
+      <div className="years" role="group" aria-label="연도 선택">
+        {mode === 'kdc' && (
+          <button className={year === 'all' ? 'on' : ''} aria-pressed={year === 'all'} onClick={() => setPicked('all')}>
+            <b>전체</b>
+            <small>{items.length}권</small>
+          </button>
+        )}
+        {years.map((y) => (
+          <button key={y} className={year === y ? 'on' : ''} aria-pressed={year === y} onClick={() => setPicked(y)}>
+            <b>{y}</b>
+            <small>{items.filter((r) => yearOf(r) === y).length}권</small>
+          </button>
+        ))}
+      </div>
+
       <div className="shelves">
-        {group(items, mode).map((g, gi) => {
+        {group(shown, mode).map((g, gi) => {
           const pages = g.books.reduce((s, r) => s + (r.endDate ? r.pages ?? 0 : 0), 0);
           return (
             <section key={g.key} className="year">
