@@ -7,6 +7,7 @@ import { fetchFollowCounts } from './db';
 import { signOut, useAuth, type Me } from './auth';
 import Landing from './components/Landing';
 import TabIcon from './components/TabIcon';
+import Today from './components/Today';
 import Shelf from './components/Shelf';
 import Summary from './components/Summary';
 import Calendar from './components/Calendar';
@@ -17,7 +18,7 @@ import Wrapped, { type SocialStats } from './components/Wrapped';
 import BookViewer from './components/BookViewer';
 import AddBookDialog from './components/AddBookDialog';
 
-type Tab = 'shelf' | 'calendar' | 'feed' | 'explore' | 'wrapped';
+type Tab = 'today' | 'shelf' | 'calendar' | 'feed' | 'explore' | 'wrapped';
 
 export default function App() {
   const { me, ready, enabled } = useAuth();
@@ -29,7 +30,7 @@ export default function App() {
 
 function Main({ me }: { me: Me | null }) {
   const { items, add, update, remove, loading, error, clearError } = useReadings(me);
-  const [tab, setTab] = useState<Tab>('shelf');
+  const [tab, setTab] = useState<Tab>('today');
   const explore = useExplore(me, tab === 'explore');
   const [open, setOpen] = useState<{ id: string; mine: boolean } | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
@@ -80,17 +81,22 @@ function Main({ me }: { me: Me | null }) {
         <h1>읽은 책장</h1>
         {/* 휴대폰에서는 화면 아래 고정 메뉴바가 된다. 가운데가 책 등록 */}
         <nav className="tabs" aria-label="메뉴">
+          {tabButton('today', '오늘')}
           {tabButton('shelf', '책장')}
-          {social && tabButton('feed', '피드')}
           <button className="navadd" onClick={() => setAdding({})}>
             <TabIcon name="add" />
             <span>책 등록</span>
           </button>
+          {social && tabButton('feed', '피드')}
           {social && tabButton('explore', '둘러보기')}
           {tabButton('calendar', '달력')}
           {tabButton('wrapped', '책말 결산')}
         </nav>
         <button className="primary addbtn" onClick={() => setAdding({})}>+ 책 등록</button>
+        <button className={`headwrap ${tab === 'calendar' ? 'on' : ''}`} onClick={() => go('calendar')}>
+          <TabIcon name="calendar" />
+          <span>달력</span>
+        </button>
         <button className={`headwrap ${tab === 'wrapped' ? 'on' : ''}`} onClick={() => go('wrapped')}>
           <TabIcon name="wrapped" />
           <span>책말 결산</span>
@@ -116,6 +122,9 @@ function Main({ me }: { me: Me | null }) {
 
       <main>
         {tab !== 'explore' && tab !== 'feed' && loading && <p className="muted center">책장을 불러오는 중…</p>}
+        {tab === 'today' && !loading && (
+          <Today items={items} onOpen={openMine} onAdd={() => setAdding({})} onShelf={() => go('shelf')} />
+        )}
         {tab === 'shelf' && !loading && (
           <>
             {items.length > 0 && <Summary items={items} onOpen={openMine} />}
@@ -154,8 +163,6 @@ function Main({ me }: { me: Me | null }) {
           />
         )}
       </main>
-
-      <footer className="credit">도서 정보·표지 제공: 카카오 도서 검색, 국립중앙도서관</footer>
 
       {opened && open && (
         <BookViewer

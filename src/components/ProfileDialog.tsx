@@ -104,6 +104,7 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
           <button type="button" className="link" onClick={onClose}>{first ? '나중에' : '취소'}</button>
           <button type="submit" className="primary" disabled={!canSave}>{busy ? '저장 중…' : '저장'}</button>
         </div>
+        {!first && <p className="credit">도서 정보·표지 제공: 카카오 도서 검색, 국립중앙도서관</p>}
       </form>
     </div>
   );
