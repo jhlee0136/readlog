@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { KINDS, addPost, addReply, deletePost, deleteReply, fetchPosts, type Club, type Post, type PostKind } from '../clubs';
-import { inviteUrl } from '../invite';
+import { copyText, inviteUrl } from '../invite';
 import { Avatar, ago } from './people';
 import ClubThread from './ClubThread';
 import ClubShelf, { saveToShelf, type MyShelf } from './ClubShelf';
@@ -106,23 +106,13 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
     setJoining(false);
   };
 
-  // 휴대폰은 공유 창(카카오톡, 문자 등), 안 되면 링크 복사
-  const share = async () => {
-    const url = inviteUrl(club.id);
+  // 참여 링크를 복사한다. 주소는 화면에 보이지 않고, 카카오톡이나 문자에 붙여넣어 보낸다
+  const copyLink = async () => {
     setShared('');
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: club.name, text: `'${club.name}' 모임에서 함께 읽어요.`, url });
-        return;
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return; // 공유 창을 그냥 닫음
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      setShared(club.isPrivate ? '링크를 복사했어요. 비밀번호는 따로 알려 주세요.' : '링크를 복사했어요.');
-    } catch {
-      setShared(`이 주소를 복사해 보내 주세요: ${url}`);
+    if (await copyText(inviteUrl(club.id))) {
+      setShared(club.isPrivate ? '링크를 복사했어요. 붙여넣어 보내고, 비밀번호는 따로 알려 주세요.' : '링크를 복사했어요. 카카오톡이나 문자에 붙여넣어 보내세요.');
+    } else {
+      setShared('링크를 복사하지 못했어요. Safari나 Chrome에서 다시 눌러 주세요.');
     }
   };
 
@@ -199,7 +189,7 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
       {club.intro && <p className="roomintro">{club.intro}</p>}
 
       <div className="roomacts">
-        {isMember && <button className="ghost share" onClick={share}>링크 보내기</button>}
+        {isMember && <button className="ghost share" onClick={copyLink}>링크 복사하기</button>}
         {isHost ? (
           <button className="link danger" onClick={() => confirm('모임을 삭제할까요? 모든 글과 댓글이 함께 지워져요.') && onDelete()}>
             모임 삭제

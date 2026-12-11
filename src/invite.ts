@@ -15,3 +15,23 @@ export function clearInvite() {
   window.history.replaceState(null, '', url);
 }
 export const inviteUrl = (clubId: string) => `${window.location.origin}${window.location.pathname}?club=${clubId}`;
+
+/** 클립보드에 복사. 최신 방식이 막힌 브라우저(앱 안 브라우저 등)는 예전 방식으로 한 번 더 */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const box = document.createElement('textarea');
+    box.value = text;
+    box.readOnly = true; // 휴대폰 키보드가 올라오지 않게
+    box.style.position = 'fixed';
+    box.style.opacity = '0';
+    document.body.appendChild(box);
+    box.select();
+    box.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    box.remove();
+    return ok;
+  }
+}
