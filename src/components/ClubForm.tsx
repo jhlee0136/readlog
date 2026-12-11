@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { NewClub } from '../clubs';
-import { lookupIsbn, searchTitle, type BookHit } from '../lib';
+import { lookupIsbn, type BookHit, type SearchBy } from '../lib';
+import { BookHits, SearchByPick, useBookSearch } from './BookSearch';
 
 interface Props {
   onCancel: () => void;
@@ -12,7 +13,7 @@ type Picked = Pick<BookHit, 'isbn' | 'title' | 'author' | 'cover'>;
 /** 새 모임: 책 고르기 → 이름·소개·기간 */
 export default function ClubForm({ onCancel, onCreate }: Props) {
   const [query, setQuery] = useState('');
-  const [hits, setHits] = useState<BookHit[] | null>(null);
+  const search = useBookSearch();
   const [book, setBook] = useState<Picked | null>(null);
   const [name, setName] = useState('');
   const [intro, setIntro] = useState('');
@@ -25,29 +26,34 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
 
   const choose = (b: Picked) => {
     setBook(b);
-    setHits(null);
+    search.clear();
     setMsg('');
     setName((n) => n || `${b.title} 함께 읽기`.slice(0, 40));
   };
 
-  const find = async () => {
+  const find = async (by?: SearchBy) => {
     const q = query.trim();
-    if (!q || busy) return;
+    if (!q) return;
     setBusy(true);
     setMsg('');
-    setHits(null);
+    search.clear();
     const digits = /^[\d\s-]+x?$/i.test(q) ? q.replace(/[^0-9X]/gi, '') : '';
     if (digits.length === 10 || digits.length === 13) {
       const r = await lookupIsbn(digits);
       if (r.ok) choose({ isbn: digits, title: r.book.title, author: r.book.author, cover: r.book.cover });
-      else setMsg('책 정보를 찾지 못했어요. 제목으로 찾아 보세요.');
+      else setMsg('책 정보를 찾지 못했어요. 제목이나 작가로 찾아 보세요.');
     } else {
-      const r = await searchTitle(q);
+      const r = await search.search(q, by);
+      if (!r) return; // 더 새 검색이 진행 중
       if (!r.ok) setMsg('검색 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.');
-      else if (r.items.length === 0) setMsg('검색 결과가 없어요. 제목을 짧게 줄여 보세요.');
-      else setHits(r.items);
+      else if (r.items.length === 0 && !r.more) setMsg('검색 결과가 없어요. 검색어를 줄이거나 검색 범위를 바꿔 보세요.');
     }
     setBusy(false);
+  };
+
+  const changeBy = (by: SearchBy) => {
+    search.setBy(by);
+    if (search.hits) find(by);
   };
 
   const passwordOk = !isPrivate || password.trim().length >= 4;
@@ -73,8 +79,9 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
       >
         <h2>함께 읽기 모임 만들기</h2>
 
+        <SearchByPick value={search.by} onChange={changeBy} />
         <label>
-          함께 읽을 책 (제목 또는 ISBN)
+          함께 읽을 책 (제목, 작가, 출판사 또는 ISBN)
           <div className="inline">
             <input
               value={query}
@@ -88,27 +95,13 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
               placeholder="예: 소년이 온다"
               enterKeyHint="search"
             />
-            <button type="button" className="ghost" disabled={!query.trim() || busy} onClick={find}>찾기</button>
+            <button type="button" className="ghost" disabled={!query.trim() || busy} onClick={() => find()}>찾기</button>
           </div>
         </label>
 
         {msg && <p className="warn" role="alert">{msg}</p>}
-        {hits && (
-          <ul className="hits" aria-label="검색 결과. 책을 골라 주세요">
-            {hits.map((h) => (
-              <li key={h.isbn}>
-                <button type="button" onClick={() => choose(h)}>
-                  <span className="hcover">{h.cover && <img src={h.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />}</span>
-                  <span className="htext">
-                    <strong>{h.title}</strong>
-                    <span>{[h.author, h.publisher, h.year].filter(Boolean).join(', ')}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {book && !hits && (
+        <BookHits search={search} onChoose={choose} />
+        {book && !search.hits && (
           <div className="clubbook">
             <span className="hcover">{book.cover && <img src={book.cover} alt="" referrerPolicy="no-referrer" />}</span>
             <span className="htext">

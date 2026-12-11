@@ -54,15 +54,17 @@ export interface BookHit {
   cover: string;
 }
 
+export type SearchBy = 'all' | 'title' | 'person' | 'publisher';
+
 export type SearchResult =
-  | { ok: true; items: BookHit[] }
+  | { ok: true; items: BookHit[]; more: boolean }
   | { ok: false; reason: 'no_key' | 'error' };
 
-export async function searchTitle(query: string): Promise<SearchResult> {
+export async function searchBooks(query: string, by: SearchBy, page = 1): Promise<SearchResult> {
   try {
-    const res = await fetch(`/api/book?q=${encodeURIComponent(query)}`);
+    const res = await fetch(`/api/book?q=${encodeURIComponent(query)}&by=${by}&page=${page}`);
     const body = await res.json();
-    if (res.ok && Array.isArray(body.items)) return { ok: true, items: body.items };
+    if (res.ok && Array.isArray(body.items)) return { ok: true, items: body.items, more: !!body.more };
     return { ok: false, reason: body.error === 'no_key' ? 'no_key' : 'error' };
   } catch {
     return { ok: false, reason: 'error' };

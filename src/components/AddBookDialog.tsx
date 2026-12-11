@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Reading, Visibility } from '../types';
 import { VisibilityPick } from './Toggles';
-import { KDC_CLASSES, lookupIsbn, searchTitle, todayStr, uid, type BookHit } from '../lib';
+import { KDC_CLASSES, lookupIsbn, todayStr, uid, type BookHit, type SearchBy } from '../lib';
+import { BookHits, SearchByPick, useBookSearch } from './BookSearch';
 
 interface Props {
   initialStart?: string;
@@ -12,9 +13,9 @@ interface Props {
 }
 
 export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSave, showVisibility }: Props) {
-  const [query, setQuery] = useState(''); // 제목 또는 ISBN
+  const [query, setQuery] = useState(''); // 제목·작가·출판사 또는 ISBN
   const [picked, setPicked] = useState(''); // 검색 결과에서 고른 책의 ISBN
-  const [hits, setHits] = useState<BookHit[] | null>(null);
+  const search = useBookSearch();
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [pages, setPages] = useState('');
@@ -26,7 +27,7 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
   const [visibility, setVisibility] = useState<Visibility>('private');
   const [coverOk, setCoverOk] = useState(true);
 
-  // 숫자(와 -)로만 된 10·13자리는 ISBN, 나머지는 제목으로 본다
+  // 숫자(와 -)로만 된 10·13자리는 ISBN, 나머지는 검색어로 본다
   const digits = /^[\d\s-]+x?$/i.test(query.trim()) ? query.replace(/[^0-9X]/gi, '') : '';
   const typedIsbn = digits.length === 13 || digits.length === 10 ? digits : '';
   const isbn = typedIsbn || picked;
@@ -50,19 +51,23 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
     }
   };
 
-  const find = async () => {
-    if (!query.trim() || status === 'loading') return;
-    setHits(null);
+  const find = async (by?: SearchBy) => {
+    if (!query.trim()) return;
+    search.clear();
     if (typedIsbn) return fill(typedIsbn);
     setStatus('loading');
-    const r = await searchTitle(query.trim());
-    if (!r.ok) return setStatus(r.reason);
-    setHits(r.items);
-    setStatus('idle');
+    const r = await search.search(query.trim(), by);
+    if (r) setStatus(r.ok ? 'idle' : r.reason);
+  };
+
+  // 검색한 뒤에 범위를 바꾸면 바로 다시 찾는다
+  const changeBy = (by: SearchBy) => {
+    search.setBy(by);
+    if (search.hits) find(by);
   };
 
   const choose = (h: BookHit) => {
-    setHits(null);
+    search.clear();
     setPicked(h.isbn);
     setTitle(h.title);
     setAuthor(h.author);
@@ -99,8 +104,9 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
       >
         <h2>책 등록</h2>
 
+        <SearchByPick value={search.by} onChange={changeBy} />
         <label>
-          책 제목 또는 ISBN
+          제목, 작가, 출판사 또는 ISBN
           <div className="inline">
             <input
               autoFocus
@@ -116,28 +122,14 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
               placeholder="예: 소년이 온다"
               enterKeyHint="search"
             />
-            <button type="button" className="ghost" disabled={!query.trim() || status === 'loading'} onClick={find}>
+            <button type="button" className="ghost" disabled={!query.trim() || status === 'loading'} onClick={() => find()}>
               {status === 'loading' ? '찾는 중…' : '찾기'}
             </button>
           </div>
         </label>
 
-        {hits && hits.length === 0 && <p className="warn">검색 결과가 없어요. 제목을 짧게 줄여 보거나 ISBN으로 찾아 보세요.</p>}
-        {hits && hits.length > 0 && (
-          <ul className="hits" aria-label="검색 결과. 책을 골라 주세요">
-            {hits.map((h) => (
-              <li key={h.isbn}>
-                <button type="button" onClick={() => choose(h)}>
-                  <span className="hcover">{h.cover && <img src={h.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />}</span>
-                  <span className="htext">
-                    <strong>{h.title}</strong>
-                    <span>{[h.author, h.publisher, h.year].filter(Boolean).join(', ')}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {search.hits?.length === 0 && !search.more && <p className="warn">검색 결과가 없어요. 검색어를 줄이거나 검색 범위를 바꿔 보세요.</p>}
+        <BookHits search={search} onChoose={choose} />
 
         <div className="preview">
           <div className="thumb">

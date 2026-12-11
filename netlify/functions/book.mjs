@@ -1,5 +1,6 @@
 // ?isbn= → 책 정보. 카카오 책 검색(표지·제목·저자) + 국립중앙도서관 ISBN 서지정보(쪽수·KDC)를 합친다.
-// ?q=    → 제목으로 찾은 후보 목록 (카카오). 고른 책은 다시 ?isbn= 으로 자세히 조회한다.
+// ?q=    → 검색한 후보 목록 (카카오). &by=title|person|publisher 로 좁히고, &page= 로 다음 쪽.
+//          고른 책은 다시 ?isbn= 으로 자세히 조회한다.
 // API 키는 서버 환경변수로만 사용 (브라우저에 노출되지 않음).
 //   KAKAO_REST_KEY, NL_CERT_KEY
 
@@ -75,16 +76,22 @@ export async function lookup(isbn, env) {
   }
 }
 
-export async function search(query, env) {
+// 검색 범위. 없으면 제목·작가·출판사 전체에서 찾는다
+const TARGETS = ['title', 'person', 'publisher'];
+
+export async function search(query, env, by, pageParam) {
   const q = query.trim().slice(0, 100);
   if (!q) return json({ error: 'bad_query' }, 400);
   if (!env.KAKAO_REST_KEY) return json({ error: 'no_key' }, 503);
+  const page = Math.min(Math.max(parseInt(pageParam, 10) || 1, 1), 50); // 카카오는 50쪽까지
+  const target = TARGETS.includes(by) ? `&target=${by}` : '';
   try {
-    const res = await fetch(`https://dapi.kakao.com/v3/search/book?target=title&size=20&query=${encodeURIComponent(q)}`, {
+    const res = await fetch(`https://dapi.kakao.com/v3/search/book?size=20&page=${page}${target}&query=${encodeURIComponent(q)}`, {
       headers: { Authorization: `KakaoAK ${env.KAKAO_REST_KEY}` },
     });
     if (!res.ok) return json({ error: 'upstream' }, 502);
-    const items = ((await res.json()).documents ?? []).flatMap((d) => {
+    const data = await res.json();
+    const items = (data.documents ?? []).flatMap((d) => {
       // isbn 은 "10자리 13자리" 형태로 온다. 번호가 없는 책은 등록할 수 없어 뺀다.
       const codes = String(d.isbn ?? '').split(/\s+/);
       const isbn = codes.find((c) => /^\d{13}$/.test(c)) ?? codes.find((c) => /^\d{9}[\dX]$/i.test(c));
@@ -98,16 +105,16 @@ export async function search(query, env) {
         cover: bigCover(d.thumbnail ?? ''),
       }];
     });
-    return json({ items });
+    return json({ items, more: data.meta?.is_end === false && page < 50 });
   } catch {
     return json({ error: 'upstream' }, 502);
   }
 }
 
-// 주소의 검색 조건에 따라 제목 검색이나 ISBN 조회로 보낸다 (개발 서버도 같이 쓴다)
+// 주소의 검색 조건에 따라 검색이나 ISBN 조회로 보낸다 (개발 서버도 같이 쓴다)
 export function handle(params, env) {
   const q = params.get('q');
-  if (q !== null) return search(q, env);
+  if (q !== null) return search(q, env, params.get('by'), params.get('page'));
   return lookup((params.get('isbn') ?? '').replace(/[^0-9X]/gi, ''), env);
 }
 

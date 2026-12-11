@@ -1012,3 +1012,7 @@ input[type="date"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: bor
 .meetacts { display: flex; justify-content: flex-end; gap: 14px; }
 .nextmeet { word-break: keep-all; }
 .nextmeet span { white-space: nowrap; }
+
+/* 책 검색 범위와 더 보기 */
+.searchby { align-self: flex-start; }
+.hits li.hitmore button { justify-content: center; width: 100%; min-height: 44px; font-weight: 700; color: var(--accent); }
