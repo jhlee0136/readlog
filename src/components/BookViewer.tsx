@@ -236,16 +236,17 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
         </button>
       )}
 
-      {!readOnly && !editPeriod && (
-        <button className="primary savebtn" onClick={save} disabled={saved} aria-live="polite">
-          {saved ? '저장했어요 ✓' : '저장'}
-        </button>
-      )}
-
       {!readOnly && (
-        <button className="link danger" onClick={() => confirm('이 기록을 삭제할까요?') && onDelete()}>
-          기록 삭제
-        </button>
+        <div className="bookacts">
+          <button className="link danger" onClick={() => confirm('이 기록을 삭제할까요?') && onDelete()}>
+            기록 삭제
+          </button>
+          {!editPeriod && (
+            <button className="primary savebtn" onClick={save} disabled={saved} aria-live="polite">
+              {saved ? '저장했어요 ✓' : '저장'}
+            </button>
+          )}
+        </div>
       )}
     </>
   );

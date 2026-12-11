@@ -1137,7 +1137,6 @@ input[type="date"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: bor
 .goal > .muted { margin: 6px 0 0; }
 .goalform { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .goalform input { width: 86px; min-height: var(--tap); font-size: 16px; text-align: center; }
-.goalbtns { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
 
 /* 읽고 싶은 책 */
 .wishfind { margin: 0 0 14px; }
@@ -1145,7 +1144,6 @@ li.bookrow .ninfo { flex: 1; }
 li.bookrow .nthumb { background: #8883; }
 .bookrow .wishbtns { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
 .wishbtns .primary { min-height: 34px; padding: 4px 14px; font-size: 13px; }
-.dialog .wishadd { flex: none; }
 
 /* 문장 카드 */
 .sharecard .cardview { display: grid; place-items: center; min-height: 200px; }
@@ -1153,12 +1151,10 @@ li.bookrow .nthumb { background: #8883; }
 .sharecard .seg { display: flex; }
 .sharecard .seg button { flex: 1; }
 .sharecard a.primary { text-decoration: none; display: inline-flex; align-items: center; }
-.today .tshare { display: block; margin: 14px auto 0; }
-.dialog.sharecard label.cardphoto { display: flex; flex-direction: row; justify-content: center; align-items: center; flex: none; margin: 0; min-height: var(--tap); cursor: pointer; }
 .cardphoto input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .cardphoto:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sharecard { overflow-y: auto; }
-.sharecard .cardview img { max-height: 44dvh; }
+.sharecard .cardview img { max-height: 52dvh; }
 
 /* 상단: 나(ID), 알림, 메시지 */
 .top .mebtn { flex: none; min-width: 0; min-height: var(--tap); gap: 10px; }
@@ -1178,5 +1174,52 @@ li.bookrow .nthumb { background: #8883; }
 
 /* 내 서재 안의 메뉴 */
 .subnav { display: flex; margin: 0 0 18px; }
-.subnav button { flex: 1 1 auto; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.subnav button { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; white-space: nowrap; padding-left: 2px; padding-right: 2px; }
+@media (max-width: 360px) { .subnav button { font-size: 12.5px; letter-spacing: -.02em; } }
 .themerow { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+
+/* ---------- 좁은 화면에서 자리를 아끼는 배치: 입력과 버튼은 한 줄에 ---------- */
+/* 읽기 목표 */
+.goalrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.goalrow .goalform input { width: 64px; min-height: 40px; }
+.goalrow .primary { min-height: 40px; padding: 0 16px; font-size: 14px; }
+.goalrow .warn { flex-basis: 100%; margin: 0; }
+.goal .goalset { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
+.nonow { margin: 0; }
+
+/* 읽은 기간 고치기: 두 날짜를 나란히 */
+.facts > .periodedit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.periodedit p, .periodedit > div { grid-column: 1 / -1; }
+.periodedit input { padding-left: 6px; padding-right: 4px; }
+
+/* 책 정보: 기록 삭제와 저장 */
+.page .bookacts { display: flex; align-items: center; gap: 16px; flex: none; }
+.page .bookacts .link.danger { flex: none; align-self: center; margin: 0; }
+.page .bookacts .savebtn { flex: 1; }
+
+/* 문장 고치기: 쪽과 버튼 */
+.noteedit > div { align-items: center; }
+.noteedit > div input { width: 80px; margin-right: auto; }
+
+/* 홈 화면에 추가 */
+.install { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.install p { flex: 1 1 150px; margin: 0; }
+.install > div { margin-left: auto; }
+.install ol { flex-basis: 100%; margin: 0; }
+
+/* 문장 카드: 색과 사진을 한 줄에 */
+.dialog.sharecard .seg label.cardphoto { flex: 1; display: flex; flex-direction: row; justify-content: center; align-items: center; margin: 0; min-height: 36px; border-radius: 8px; font-size: 14px; cursor: pointer; position: relative; }
+.dialog.sharecard .seg label.cardphoto.on { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 4px #0000001f; }
+
+/* 책 등록의 아래 버튼 */
+.addbook .actions .link { margin-right: auto; }
+.addbook .actions .wishadd { padding: 0 12px; font-size: 14px; }
+
+/* 오늘 화면의 버튼 세 개 */
+.tactions > button { white-space: nowrap; }
+@media (max-width: 700px) {
+  .tactions { gap: 8px; }
+  .tactions > button { padding: 0 8px; font-size: 14px; }
+  .summary { gap: 14px; margin-bottom: 20px; padding-bottom: 16px; }
+}
+.dialog.sharecard .seg > * { flex: 1 1 0; min-width: 0; padding: 0; justify-content: center; }

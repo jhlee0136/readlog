@@ -76,14 +76,6 @@ export default function QuotePager({ book, quotes, readOnly, onDelete, onChange,
                   aria-label="문장"
                   autoFocus
                 />
-                <input
-                  type="number"
-                  min={1}
-                  value={draft.page}
-                  onChange={(e) => setDraft((d) => ({ ...d, page: e.target.value }))}
-                  placeholder="쪽"
-                  aria-label="쪽"
-                />
                 <textarea
                   className="notein"
                   value={draft.note}
@@ -94,6 +86,14 @@ export default function QuotePager({ book, quotes, readOnly, onDelete, onChange,
                   aria-label="내 생각"
                 />
                 <div>
+                  <input
+                    type="number"
+                    min={1}
+                    value={draft.page}
+                    onChange={(e) => setDraft((d) => ({ ...d, page: e.target.value }))}
+                    placeholder="쪽"
+                    aria-label="쪽"
+                  />
                   <button className="link" onClick={() => setEditing(null)}>취소</button>
                   <button
                     className="link"

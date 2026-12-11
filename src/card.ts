@@ -1,4 +1,5 @@
-// 문장 하나를 그림(1080×1350, 인스타그램 세로 비율)으로 그린다
+// 문장 하나를 그림(1080×1920, 인스타그램 스토리 9:16)으로 그린다.
+// 스토리는 위아래 약 250px 를 이름·답장 칸이 덮으므로 글자는 그 안쪽에 둔다
 
 export interface CardLine {
   text: string;
@@ -19,7 +20,7 @@ export type CardStyle = (typeof CARD_STYLES)[number];
 const ON_PHOTO = { bg: '#000', ink: '#ffffff', sub: '#ffffffd0', accent: '#ffffff' };
 
 const W = 1080;
-const H = 1350;
+const H = 1920;
 const PAD = 110;
 const SERIF = '"Noto Serif KR", serif';
 
@@ -84,12 +85,12 @@ export async function drawCard(q: CardLine, picked: CardStyle, photo?: HTMLImage
 
   ctx.fillStyle = style.accent;
   ctx.font = `600 190px ${SERIF}`;
-  ctx.fillText('“', PAD - 10, 270);
+  ctx.fillText('“', PAD - 10, 480);
 
   // 긴 문장은 글자를 줄여서 맞추고, 그래도 넘치면 자른다
-  const top = 300;
-  const room = 700;
-  let size = 60;
+  const top = 520;
+  const room = 840;
+  let size = 64;
   let lines: string[] = [];
   for (; ; size -= 2) {
     ctx.font = `400 ${size}px ${SERIF}`;
@@ -107,16 +108,16 @@ export async function drawCard(q: CardLine, picked: CardStyle, photo?: HTMLImage
   lines.forEach((l, i) => ctx.fillText(l, PAD, y0 + i * lh + size));
 
   ctx.fillStyle = style.accent;
-  ctx.fillRect(PAD, 1085, 70, 4);
+  ctx.fillRect(PAD, 1440, 70, 4);
   ctx.fillStyle = style.ink;
   ctx.font = `600 38px ${SERIF}`;
-  ctx.fillText(clip(ctx, q.title, W - PAD * 2), PAD, 1155);
+  ctx.fillText(clip(ctx, q.title, W - PAD * 2), PAD, 1515);
   ctx.fillStyle = style.sub;
   ctx.font = `400 30px ${SERIF}`;
-  ctx.fillText(clip(ctx, author, W - PAD * 2 - 180), PAD, 1210);
+  ctx.fillText(clip(ctx, author, W - PAD * 2 - 180), PAD, 1572);
   ctx.textAlign = 'right';
   ctx.font = `400 26px ${SERIF}`;
-  ctx.fillText('읽은 책장', W - PAD, H - 70);
+  ctx.fillText('읽은 책장', W - PAD, H - 270);
 
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('card'))), 'image/png'));
 }

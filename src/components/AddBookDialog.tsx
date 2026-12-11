@@ -196,14 +196,13 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
         )}
         </>)}
 
-        {!wishing && onWish && (
-          <button type="button" className="ghost wishadd" disabled={!canWish} onClick={wish}>
-            아직 안 읽었어요. 읽고 싶은 책에 담기
-          </button>
-        )}
-
         <div className="actions">
           <button type="button" className="link" onClick={onCancel}>취소</button>
+          {!wishing && onWish && (
+            <button type="button" className="ghost wishadd" disabled={!canWish} onClick={wish}>
+              읽고 싶은 책에 담기
+            </button>
+          )}
           <button type="submit" className="primary" disabled={wishing ? !canWish : !canSave}>{wishing ? '담기' : '책장에 꽂기'}</button>
         </div>
       </form>

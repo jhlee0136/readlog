@@ -112,9 +112,9 @@ export default function Today({ items, liked, likedReady, onOpen, onAdd, onShelf
         {all.length > 1 && (
           <button className="ghost" onClick={() => setSkip((n) => n + 1)}>다른 문장</button>
         )}
+        {q.mine && <button className="ghost tshare" onClick={() => setSharing(true)}>카드로 공유</button>}
         <button className="primary" onClick={openSource}>{q.mine ? '이 책 펼치기' : '이 사람의 책장 보기'}</button>
       </div>
-      {q.mine && <button className="link tshare" onClick={() => setSharing(true)}>카드로 공유</button>}
       {sharing && <ShareCard line={q} onClose={() => setSharing(false)} />}
     </section>
   );

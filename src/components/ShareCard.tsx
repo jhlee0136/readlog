@@ -64,15 +64,15 @@ export default function ShareCard({ line, onClose }: { line: CardLine; onClose: 
         <div className="cardview">
           {card ? <img src={card.url} alt={`${line.title}의 문장 카드`} /> : <p className="muted">만드는 중…</p>}
         </div>
-        <div className="seg" role="group" aria-label="카드 색">
+        <div className="seg" role="group" aria-label="카드 배경">
           {CARD_STYLES.map((s) => (
             <button key={s.id} type="button" className={!photo && style.id === s.id ? 'on' : ''} onClick={() => { setStyle(s); setPhoto(undefined); }}>{s.label}</button>
           ))}
+          <label className={`cardphoto ${photo ? 'on' : ''}`}>
+            내 사진
+            <input type="file" accept="image/*" onChange={pickPhoto} />
+          </label>
         </div>
-        <label className="ghost cardphoto">
-          {photo ? '다른 사진 고르기' : '내 사진을 배경으로'}
-          <input type="file" accept="image/*" onChange={pickPhoto} />
-        </label>
         {err && <p className="warn" role="alert">{err}</p>}
         <div className="actions">
           <button type="button" className="link" onClick={onClose}>닫기</button>

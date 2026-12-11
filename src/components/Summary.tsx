@@ -37,8 +37,7 @@ export default function Summary({ items, onOpen, uid }: Props) {
       <ReadingGoal uid={uid} year={year} done={done.length} />
 
       <div className="nowreading">
-        <h3 className="nowh">지금 읽는 중</h3>
-        {reading.length === 0 && <p className="muted small">읽고 있는 책이 없습니다.</p>}
+        {reading.length > 0 ? <h3 className="nowh">지금 읽는 중</h3> : <p className="muted small nonow">지금 읽고 있는 책이 없습니다.</p>}
         {reading.slice(0, 2).map((r) => (
           <button key={r.id} className="nowcard" onClick={() => onOpen(r.id)}>
             <span className="nthumb" style={{ background: spineStyle(r).color }}>
