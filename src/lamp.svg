@@ -35,7 +35,7 @@
   <!-- 갓 옆의 황동 손잡이 -->
   <rect x="7" y="31" width="19" height="5" rx="2.5" fill="url(#brass)"/>
   <circle cx="26" cy="33.500" r="6" fill="url(#brass)"/>
-  <!-- 당김줄 -->
-  <path d="M104 51V84" stroke="#e3bd6b" stroke-width="2" stroke-dasharray="0.100 3.400" stroke-linecap="round"/>
-  <path d="M101 90L104 83L107 90Z" fill="#e3bd6b"/>
+  <!-- 당김줄 (화면에서는 좌우를 뒤집어 보여 주므로 오른쪽에 보인다) -->
+  <path d="M44 51V84" stroke="#e3bd6b" stroke-width="2" stroke-dasharray="0.100 3.400" stroke-linecap="round"/>
+  <path d="M41 90L44 83L47 90Z" fill="#e3bd6b"/>
 </svg>
