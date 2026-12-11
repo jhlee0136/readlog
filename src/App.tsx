@@ -1,3 +1,4 @@
+import { useBack } from './back';
 import { useEffect, useState } from 'react';
 import { useReadings } from './store';
 import { useExplore } from './community';
@@ -80,6 +81,8 @@ function Main({ me }: { me: Me | null }) {
     if (t === 'dm') setChatWith(null);
     window.scrollTo(0, 0);
   };
+  // 다른 탭에서 뒤로가기를 누르면 첫 화면(오늘)으로
+  useBack(tab !== 'today', () => go('today'), true);
   const tabButton = (id: Tab, label: string) => (
     <button className={`t-${id} ${tab === id ? 'on' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
       <TabIcon name={id} />

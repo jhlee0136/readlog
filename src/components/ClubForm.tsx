@@ -1,3 +1,4 @@
+import { useBack } from '../back';
 import { useState } from 'react';
 import type { NewClub } from '../clubs';
 import { lookupIsbn, type BookHit, type SearchBy } from '../lib';
@@ -12,6 +13,7 @@ type Picked = Pick<BookHit, 'isbn' | 'title' | 'author' | 'cover'>;
 
 /** 새 모임: 책 고르기 → 이름·소개·기간 */
 export default function ClubForm({ onCancel, onCreate }: Props) {
+  useBack(true, onCancel);
   const [query, setQuery] = useState('');
   const search = useBookSearch();
   const [book, setBook] = useState<Picked | null>(null);

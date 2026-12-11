@@ -1,3 +1,4 @@
+import { useBack } from '../back';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Reading } from '../types';
 import { buildStats, yearsWithBooks, type YearStats } from '../stats';
@@ -193,6 +194,7 @@ function slides(s: YearStats, social: SocialStats | null | undefined, copy: () =
 }
 
 function Story({ stats, social, onClose }: { stats: YearStats; social?: SocialStats | null; onClose: () => void }) {
+  useBack(true, onClose);
   const [i, setI] = useState(0);
   const [copied, setCopied] = useState(false);
 

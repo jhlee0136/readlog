@@ -96,7 +96,9 @@ export function useReadings(me: Me | null) {
         quotes.filter((q) => !oldIds.has(q.id)).forEach((q) => insertQuote(uid!, id, q).catch(fail));
         quotes.forEach((q) => {
           const was = old.quotes.find((x) => x.id === q.id);
-          if (was && (was.isPublic !== q.isPublic || was.note !== q.note || was.notePublic !== q.notePublic)) {
+          const changed =
+            was && (was.text !== q.text || was.page !== q.page || was.isPublic !== q.isPublic || was.note !== q.note || was.notePublic !== q.notePublic);
+          if (changed) {
             updateQuote(uid!, q).catch(fail);
           }
         });

@@ -1,3 +1,4 @@
+import { useBack } from '../back';
 import { useEffect, useMemo, useState } from 'react';
 import type { Reader } from '../community';
 import type { Owner } from '../db';
@@ -33,6 +34,7 @@ interface Props {
 const thisYear = String(new Date().getFullYear());
 
 export default function Explore({ readers, following, loading, error, onToggleFollow, search, viewing, person, onView, onOpenBook, quotes, myId, onMyShelf, onOpenMine, onMessage, shelf, invite, onInviteUsed }: Props) {
+  useBack(!!viewing, () => onView(null));
   const [only, setOnly] = useState(false);
   const [section, setSection] = useState<'quotes' | 'clubs'>(invite ? 'clubs' : 'quotes');
   const [q, setQ] = useState('');

@@ -1,3 +1,4 @@
+import { useBack } from '../back';
 import { useCallback, useEffect, useState } from 'react';
 import { KINDS, addPost, addReply, deletePost, deleteReply, fetchPosts, type Club, type Post, type PostKind } from '../clubs';
 import { copyText, inviteUrl } from '../invite';
@@ -71,6 +72,7 @@ function PostCard({ p, myId, isHost, isMember, onReply, onDeleteReply, onDelete 
 
 /** 모임 방: 소개 + 글(발제·질문·느낌) + 댓글 */
 export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPrivate, onDelete }: Props) {
+  useBack(true, onBack);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<PostKind | 'meet'>('topic'); // 지금 보는 페이지

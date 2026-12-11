@@ -14,8 +14,8 @@ interface Props {
 
 // 글귀를 한 쪽에 하나씩 보여 주고, 책장을 넘기듯 앞뒤로 넘겨 읽는다.
 export default function QuotePager({ quotes, readOnly, onDelete, onChange, shareable, bookPrivate, onSwipeBack }: Props) {
-  const [editing, setEditing] = useState<string | null>(null); // 생각을 고치는 중인 글귀
-  const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState<string | null>(null); // 고치는 중인 문장
+  const [draft, setDraft] = useState({ text: '', page: '', note: '' });
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState<'next' | 'prev'>('next');
   const count = useRef(quotes.length);
@@ -63,35 +63,59 @@ export default function QuotePager({ quotes, readOnly, onDelete, onChange, share
           <p className="muted">아직 수집한 문장이 없습니다.</p>
         ) : (
           <article key={q.id} className={`qleaf ${dir}`}>
-            <blockquote>{q.text}</blockquote>
             {editing === q.id ? (
               <div className="noteedit">
                 <textarea
                   className="notein"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="이 문장을 읽고 든 생각"
+                  value={draft.text}
+                  onChange={(e) => setDraft((d) => ({ ...d, text: e.target.value }))}
                   rows={4}
+                  aria-label="문장"
+                  autoFocus
+                />
+                <input
+                  type="number"
+                  min={1}
+                  value={draft.page}
+                  onChange={(e) => setDraft((d) => ({ ...d, page: e.target.value }))}
+                  placeholder="쪽"
+                  aria-label="쪽"
+                />
+                <textarea
+                  className="notein"
+                  value={draft.note}
+                  onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))}
+                  placeholder="이 문장을 읽고 든 생각 (선택)"
+                  rows={3}
                   maxLength={1000}
                   aria-label="내 생각"
-                  autoFocus
                 />
                 <div>
                   <button className="link" onClick={() => setEditing(null)}>취소</button>
                   <button
                     className="link"
+                    disabled={!draft.text.trim()}
                     onClick={() => {
-                      const v = draft.trim();
-                      onChange({ ...q, note: v || undefined, notePublic: v ? q.notePublic : false });
+                      const note = draft.note.trim();
+                      onChange({
+                        ...q,
+                        text: draft.text.trim(),
+                        page: Number(draft.page) > 0 ? Math.floor(Number(draft.page)) : undefined,
+                        note: note || undefined,
+                        notePublic: note ? q.notePublic : false,
+                      });
                       setEditing(null);
                     }}
                   >
-                    생각 저장
+                    저장
                   </button>
                 </div>
               </div>
             ) : (
-              q.note && <p className="mynote">{q.note}</p>
+              <>
+                <blockquote>{q.text}</blockquote>
+                {q.note && <p className="mynote">{q.note}</p>}
+              </>
             )}
             <div className="qmeta">
               <span>{q.page ? `p.${q.page}` : ''}</span>
@@ -100,11 +124,11 @@ export default function QuotePager({ quotes, readOnly, onDelete, onChange, share
                   <button
                     className="link"
                     onClick={() => {
-                      setDraft(q.note ?? '');
+                      setDraft({ text: q.text, page: q.page ? String(q.page) : '', note: q.note ?? '' });
                       setEditing(q.id);
                     }}
                   >
-                    {q.note ? '생각 고치기' : '생각 적기'}
+                    고치기
                   </button>
                   <button className="link" onClick={() => confirm('이 문장을 삭제할까요?') && onDelete(q.id)}>
                     삭제
@@ -112,7 +136,7 @@ export default function QuotePager({ quotes, readOnly, onDelete, onChange, share
                 </span>
               )}
             </div>
-            {!readOnly && shareable && (
+            {!readOnly && shareable && editing !== q.id && (
               <div className="toggles">
                 <Toggle label="문장 공개" on={!!q.isPublic} onChange={(v) => onChange({ ...q, isPublic: v, notePublic: v && q.notePublic })} />
                 {q.note && (

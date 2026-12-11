@@ -1017,3 +1017,22 @@ input[type="date"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: bor
 /* 책 검색 범위와 더 보기 */
 .searchby { align-self: flex-start; }
 .hits li.hitmore button { justify-content: center; width: 100%; min-height: 44px; font-weight: 700; color: var(--accent); }
+
+/* 책 화면: 날짜 수정, 문장 고치기 */
+.periodbtn { margin-left: 10px; font-size: 12.5px; }
+.facts > .periodedit { display: grid; gap: 8px; }
+.periodedit label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.periodedit input { width: 100%; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; font: inherit; font-size: 16px; color: var(--ink); }
+.periodedit p { margin: 0; font-size: 12.5px; }
+.periodedit p:empty { display: none; }
+.periodedit > div { display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
+.noteedit input { width: 90px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; font-size: 16px; color: var(--ink); }
+.page.right:has(.noteedit) .qadd, .page.right:has(.noteedit) .turner { display: none; }
+
+/* 앱 안 브라우저에서 바깥 브라우저로 */
+.outside { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.outside p { margin: 0; line-height: 1.6; }
+.outside .primary { width: 100%; max-width: 320px; }
+.noteedit { padding-right: 8px; }
+.noteedit textarea { width: 100%; box-sizing: border-box; }
+.qleaf:has(.noteedit) .qmeta { display: none; }

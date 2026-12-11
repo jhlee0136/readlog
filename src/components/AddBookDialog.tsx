@@ -1,3 +1,4 @@
+import { useBack } from '../back';
 import { useState } from 'react';
 import type { Reading, Visibility } from '../types';
 import { VisibilityPick } from './Toggles';
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSave, showVisibility }: Props) {
+  useBack(true, onCancel);
   const [query, setQuery] = useState(''); // 제목·작가·출판사 또는 ISBN
   const [picked, setPicked] = useState(''); // 검색 결과에서 고른 책의 ISBN
   const search = useBookSearch();

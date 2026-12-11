@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { signInWithGoogle } from '../auth';
 import { pendingInvite } from '../invite';
+import OpenOutside, { inApp } from './OpenOutside';
 
 // 보여 주기용 책장. 저작권이 끝난 작품의 한 문장만 쓴다.
 const SAMPLES = [
@@ -18,9 +19,6 @@ const FEATURES = [
   ['달력과 책말 결산', '언제 무슨 책을 읽었는지 달력에 남고, 한 해를 모아 돌아볼 수 있습니다.'],
   ['친구의 책장', '공개하기로 한 책만 보입니다. 새로 등록한 책은 나만 볼 수 있습니다.'],
 ];
-
-// 카카오톡 같은 앱 안의 브라우저에서는 구글이 로그인을 막는다
-const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
 
 export default function Landing() {
   const [picked, setPicked] = useState(2);
@@ -80,7 +78,7 @@ export default function Landing() {
 
         <div className="lstart">
           {pendingInvite() && <p className="invited">함께 읽기 모임에 초대받았어요. 로그인하면 바로 모임으로 들어가요.</p>}
-          {inApp && <p className="warn">앱 안에서는 구글 로그인이 막혀요. 메뉴에서 Safari나 Chrome으로 열어 주세요.</p>}
+          {inApp ? <OpenOutside /> : (
           <button className="gbtn" onClick={go} disabled={busy}>
             <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
               <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
@@ -90,6 +88,7 @@ export default function Landing() {
             </svg>
             {busy ? '구글로 이동하는 중…' : 'Google로 시작하기'}
           </button>
+          )}
           {err && <p className="warn" role="alert">{err}</p>}
         </div>
       </main>

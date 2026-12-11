@@ -101,7 +101,8 @@ const COLS: Record<string, string> = {
 
 export async function updateReading(id: string, patch: Partial<Reading>) {
   const body: Row = {};
-  for (const [k, v] of Object.entries(patch)) if (COLS[k]) body[COLS[k]] = v ?? null;
+  // 지운 날짜('')는 DB 에 빈 값(null)으로
+  for (const [k, v] of Object.entries(patch)) if (COLS[k]) body[COLS[k]] = v === '' ? null : v ?? null;
   if (!Object.keys(body).length) return;
   check(await db().from('readings').update(body).eq('id', id));
 }
@@ -131,9 +132,9 @@ async function saveNote(uid: string, q: Quote) {
   );
 }
 
-/** 이미 저장한 글귀의 공개 여부·내 생각 고치기 */
+/** 이미 저장한 문장 고치기: 문장·쪽·공개 여부·내 생각 */
 export async function updateQuote(uid: string, q: Quote) {
-  check(await db().from('quotes').update({ is_public: !!q.isPublic }).eq('id', q.id));
+  check(await db().from('quotes').update({ text: q.text, page: q.page ?? null, is_public: !!q.isPublic }).eq('id', q.id));
   await saveNote(uid, q);
 }
 

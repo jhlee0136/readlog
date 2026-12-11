@@ -1,3 +1,4 @@
+import { useBack } from '../back';
 import { useEffect, useRef, useState } from 'react';
 import type { Owner } from '../db';
 import type { useMessages } from '../social';
@@ -15,6 +16,7 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString('ko-KR', { hour:
 const day = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 
 export default function Messages({ dm, partner, onOpen, onPerson, onExplore }: Props) {
+  useBack(!!partner, () => onOpen(null));
   if (partner) return <Chat key={partner.id} dm={dm} partner={partner} onBack={() => onOpen(null)} onPerson={onPerson} />;
 
   return (

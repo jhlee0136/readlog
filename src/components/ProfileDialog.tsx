@@ -1,3 +1,4 @@
+import { useBack } from '../back';
 import { useEffect, useState } from 'react';
 import type { Profile } from '../db';
 import { isHandleTaken } from '../db';
@@ -14,6 +15,7 @@ interface Props {
 type Check = 'idle' | 'checking' | 'ok' | 'taken' | 'error';
 
 export default function ProfileDialog({ profile, first, onSave, onClose, onSignOut }: Props) {
+  useBack(!first, onClose); // 처음 ID 를 정할 때는 닫히지 않는다
   // 자동으로 붙은 임시 ID(user_…)는 비워서 시작
   const [handle, setHandle] = useState(profile.handleSet ? profile.handle : '');
   const [name, setName] = useState(profile.name);

@@ -1,9 +1,11 @@
+import { useBack } from '../back';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Reading } from '../types';
 import { KDC_CLASSES, isDone, todayStr, uid } from '../lib';
 import { Toggle, VisibilityPick } from './Toggles';
 import QuoteScanner from './QuoteScanner';
 import QuotePager from './QuotePager';
+import PeriodEdit from './PeriodEdit';
 
 interface Props {
   reading: Reading;
@@ -30,6 +32,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
   const [isPublic, setPublic] = useState(false);
   const [notePublic, setNotePublic] = useState(false);
   const [imgOk, setImgOk] = useState(true);
+  const [editPeriod, setEditPeriod] = useState(false);
   const [arrived, setArrived] = useState(false); // 책이 정면까지 다 나왔는지
   const [coverReady, setCoverReady] = useState(!r.cover); // 표지 그림을 다 불러왔는지
   const [scan, setScan] = useState(false);
@@ -52,6 +55,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
   };
   const closeRef = useRef(close);
   closeRef.current = close;
+  useBack(true, close);
 
   useEffect(() => {
     const t1 = setTimeout(() => setStage('cover'), 40);
@@ -124,8 +128,22 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
         )}
         <div>
           <dt>읽은 기간</dt>
-          <dd>{period}</dd>
+          <dd>
+            {period}
+            {!readOnly && !editPeriod && <button className="link periodbtn" onClick={() => setEditPeriod(true)}>날짜 수정</button>}
+          </dd>
         </div>
+        {editPeriod && (
+          <PeriodEdit
+            start={r.startDate}
+            end={r.endDate ?? ''}
+            onCancel={() => setEditPeriod(false)}
+            onSave={(startDate, end) => {
+              onUpdate({ startDate, endDate: end || undefined });
+              setEditPeriod(false);
+            }}
+          />
+        )}
         {r.pages ? (
           <div>
             <dt>쪽수</dt>

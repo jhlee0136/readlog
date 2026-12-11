@@ -1,3 +1,4 @@
+import { useBack } from '../back';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -65,6 +66,7 @@ function prepare(src: HTMLCanvasElement): HTMLCanvasElement {
 // 사진을 고르고 → 글귀가 있는 영역을 드래그로 선택 → 그 영역만 글자로 읽는다.
 // 사진은 이 브라우저 안에서만 처리되며 서버로 보내거나 저장하지 않는다.
 export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
+  useBack(true, onClose);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const [hasImg, setHasImg] = useState(false);
