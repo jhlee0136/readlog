@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Me } from './auth';
 import { supabase } from './supabase';
-import { fetchProfile, saveProfile, type Profile } from './db';
+import { fetchProfile, saveProfile, type Profile, type ProfileInput } from './db';
 
 export function useProfile(me: Me | null) {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -16,10 +16,14 @@ export function useProfile(me: Me | null) {
   }, [me]);
 
   const save = useCallback(
-    async (v: { handle: string; name: string; bio: string }) => {
+    async (v: ProfileInput) => {
       if (!me) return;
-      await saveProfile(me.id, v);
-      setProfile((p) => (p ? { ...p, handle: v.handle, name: v.name || '독서가', bio: v.bio || undefined, handleSet: true } : p));
+      const avatar = await saveProfile(me.id, v);
+      setProfile((p) =>
+        p
+          ? { ...p, handle: v.handle, name: v.name || '독서가', bio: v.bio || undefined, handleSet: true, avatar: avatar === undefined ? p.avatar : avatar ?? undefined }
+          : p,
+      );
     },
     [me],
   );

@@ -1,10 +1,11 @@
 import { useBack } from '../back';
 import { useCallback, useEffect, useState } from 'react';
-import { KINDS, addPost, addReply, deletePost, deleteReply, fetchPosts, type Club, type Post, type PostKind } from '../clubs';
+import { KINDS, addPost, addReply, deletePost, deleteReply, fetchPosts, type Club, type NewClub, type Post, type PostKind } from '../clubs';
 import { copyText, inviteUrl } from '../invite';
 import { Avatar, ago } from './people';
 import ClubThread from './ClubThread';
 import ClubShelf, { saveToShelf, type MyShelf } from './ClubShelf';
+import ClubForm from './ClubForm';
 import QuoteScanner from './QuoteScanner';
 import ClubMeetings from './ClubMeetings';
 import { nextMeeting, useMeetings, when } from '../meetings';
@@ -17,6 +18,9 @@ interface Props {
   onBack: () => void;
   onMember: (on: boolean) => Promise<void>;
   onJoinPrivate: (password: string) => Promise<boolean>; // 비밀번호가 틀리면 false
+  onRequest: (on: boolean) => Promise<void>; // 참여 신청 / 취소
+  onDecide: (userId: string, accept: boolean) => Promise<void>; // 모임장의 승인·거절
+  onEdit: (v: NewClub) => Promise<void>;
   onDelete: () => Promise<void>;
 }
 
@@ -71,7 +75,7 @@ function PostCard({ p, myId, isHost, isMember, onReply, onDeleteReply, onDelete 
 }
 
 /** 모임 방: 소개 + 글(발제·질문·느낌) + 댓글 */
-export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPrivate, onDelete }: Props) {
+export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPrivate, onRequest, onDecide, onEdit, onDelete }: Props) {
   useBack(true, onBack);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [error, setError] = useState('');
@@ -86,7 +90,9 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
   const isHost = club.host.id === myId;
   const isMember = club.members.includes(myId);
   const period = periodOf(club);
-  const locked = club.isPrivate && !isMember;
+  const locked = (club.isPrivate || club.needsApproval) && !isMember;
+  const waiting = !isMember && club.requests.some((r) => r.id === myId);
+  const [editing, setEditing] = useState(false);
   const meetings = useMeetings(club.id, isMember);
   const next = nextMeeting(meetings.items ?? []);
   const showMeet = tab === 'meet' && isMember;
@@ -193,18 +199,51 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
       <div className="roomacts">
         {isMember && <button className="ghost share" onClick={copyLink}>링크 복사하기</button>}
         {isHost ? (
-          <button className="link danger" onClick={() => confirm('모임을 삭제할까요? 모든 글과 댓글이 함께 지워져요.') && onDelete()}>
-            모임 삭제
-          </button>
+          <>
+            <button className="link" onClick={() => setEditing(true)}>정보 수정</button>
+            <button className="link danger" onClick={() => confirm('모임을 삭제할까요? 모든 글과 댓글이 함께 지워져요.') && onDelete()}>
+              모임 삭제
+            </button>
+          </>
         ) : isMember ? (
           <button className="ghost" onClick={() => confirm('이 모임에서 나갈까요?') && onMember(false)}>참여 중</button>
-        ) : club.isPrivate ? null : (
+        ) : waiting || club.isPrivate ? null : club.needsApproval ? (
+          <button className="primary" onClick={() => onRequest(true)}>참여 신청하기</button>
+        ) : (
           <button className="primary" onClick={() => onMember(true)}>모임 참여하기</button>
         )}
       </div>
       {shared && <p className="muted small" role="status">{shared}</p>}
 
-      {locked && (
+      {isHost && club.requests.length > 0 && (
+        <section className="requests" aria-label="참여 신청">
+          <h3>참여 신청 {club.requests.length}명</h3>
+          {club.requests.map((u) => (
+            <div key={u.id} className="request">
+              <Avatar o={u} />
+              <span className="pwho">
+                <strong>{u.name}</strong>
+                {u.handle && <span className="muted small">@{u.handle}</span>}
+              </span>
+              <button className="primary sm" onClick={() => onDecide(u.id, true)}>승인</button>
+              <button className="link" onClick={() => confirm(`${u.name}님의 신청을 거절할까요?`) && onDecide(u.id, false)}>거절</button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {waiting && (
+        <div className="lockform">
+          <p>참여를 신청했어요. 모임장이 승인하면 이야기를 볼 수 있어요.</p>
+          <button className="link" onClick={() => onRequest(false)}>신청 취소</button>
+        </div>
+      )}
+
+      {locked && !waiting && !club.isPrivate && (
+        <p className="lockform">모임장이 승인하면 이야기를 볼 수 있는 모임이에요.</p>
+      )}
+
+      {locked && !waiting && club.isPrivate && (
         <form
           className="lockform"
           onSubmit={(e) => {
@@ -212,10 +251,10 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
             join();
           }}
         >
-          <p>비공개 모임이에요. 비밀번호를 입력하면 참여해서 이야기를 볼 수 있어요.</p>
+          <p>비공개 모임이에요. 비밀번호를 입력하면 {club.needsApproval ? '참여를 신청할 수 있어요.' : '참여해서 이야기를 볼 수 있어요.'}</p>
           <div className="inline">
             <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="참가 비밀번호" aria-label="참가 비밀번호" maxLength={30} autoComplete="off" autoCapitalize="none" spellCheck={false} />
-            <button className="primary" disabled={!password.trim() || joining}>{joining ? '확인 중…' : '참여하기'}</button>
+            <button className="primary" disabled={!password.trim() || joining}>{joining ? '확인 중…' : club.needsApproval ? '신청하기' : '참여하기'}</button>
           </div>
           {joinMsg && <p className="warn" role="alert">{joinMsg}</p>}
         </form>
@@ -307,6 +346,16 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
           onDelete={() => run(() => deletePost(p.id), '글을 지우지 못했어요.')}
         />
       ))}
+      {editing && (
+        <ClubForm
+          club={club}
+          onCancel={() => setEditing(false)}
+          onSubmit={async (v) => {
+            await onEdit(v);
+            setEditing(false);
+          }}
+        />
+      )}
       {scanning && (
         <QuoteScanner
           onClose={() => setScanning(false)}

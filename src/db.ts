@@ -204,17 +204,41 @@ export async function isHandleTaken(handle: string, uid: string): Promise<boolea
   return (data ?? []).length > 0;
 }
 
-/** 저장. ID 가 이미 쓰이면 Error('taken'), 형식이 틀리면 Error('invalid') */
-export async function saveProfile(uid: string, v: { handle: string; name: string; bio: string }) {
+export interface ProfileInput {
+  handle: string;
+  name: string;
+  bio: string;
+  photo?: Blob | null; // 없으면 그대로, null 이면 사진 지우기
+}
+
+/** 저장하고, 사진을 바꿨으면 새 주소(지웠으면 null)를 돌려준다. ID 가 이미 쓰이면 Error('taken'), 형식이 틀리면 Error('invalid') */
+export async function saveProfile(uid: string, v: ProfileInput): Promise<string | null | undefined> {
+  const photos = () => db().storage.from('avatars');
+  let file = '';
+  let avatar: string | null | undefined = v.photo === null ? null : undefined;
+  if (v.photo) {
+    file = `${Date.now()}.jpg`;
+    const up = await photos().upload(`${uid}/${file}`, v.photo, { contentType: 'image/jpeg' });
+    if (up.error) throw new Error('photo');
+    avatar = photos().getPublicUrl(`${uid}/${file}`).data.publicUrl;
+  }
   const { error } = await db()
     .from('profiles')
-    .update({ handle: v.handle, display_name: v.name || null, bio: v.bio || null, handle_set: true })
+    .update({ handle: v.handle, display_name: v.name || null, bio: v.bio || null, handle_set: true, ...(avatar !== undefined && { avatar_url: avatar }) })
     .eq('id', uid);
   if (error) {
+    if (file) await photos().remove([`${uid}/${file}`]);
     if (error.code === '23505') throw new Error('taken');
     if (error.code === '23514') throw new Error('invalid');
     throw new Error(error.message);
   }
+  // 이전 사진 파일은 지운다. 실패해도 프로필은 이미 저장됐다
+  if (avatar !== undefined) {
+    const { data } = await photos().list(uid);
+    const old = (data ?? []).filter((f) => f.name !== file).map((f) => `${uid}/${f.name}`);
+    if (old.length) await photos().remove(old);
+  }
+  return avatar;
 }
 
 export async function searchProfiles(q: string, uid: string): Promise<Owner[]> {

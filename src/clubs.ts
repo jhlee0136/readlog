@@ -32,6 +32,8 @@ export interface Club {
   start?: string;
   end?: string;
   isPrivate: boolean; // 비밀번호를 넣어야 참여하고 글을 볼 수 있다
+  needsApproval: boolean; // 모임장이 승인해야 참여
+  requests: Owner[]; // 승인 대기. 모임장에게는 전부, 나머지에게는 내 신청만 보인다
   members: string[]; // 참여자 id
   posts: number;
 }
@@ -60,7 +62,9 @@ export interface Post {
 }
 
 // club_members 때문에 clubs → profiles 길이 여러 개라 어떤 관계인지 (!...) 적어야 한다
-const CLUB = '*, host:profiles!clubs_host_id_fkey(handle, display_name, avatar_url), club_members(user_id), club_posts(count)';
+const CLUB =
+  '*, host:profiles!clubs_host_id_fkey(handle, display_name, avatar_url), club_members(user_id), club_posts(count),' +
+  ' club_requests(user_id, profiles!club_requests_user_id_fkey(handle, display_name, avatar_url))';
 const POST =
   '*, profiles!club_posts_user_id_fkey(handle, display_name, avatar_url),' +
   ' club_replies(id, parent_id, body, created_at, user_id, profiles!club_replies_user_id_fkey(handle, display_name, avatar_url))';
@@ -80,6 +84,8 @@ export async function fetchClubs(): Promise<Club[]> {
     start: c.start_date ?? undefined,
     end: c.end_date ?? undefined,
     isPrivate: !!c.is_private,
+    needsApproval: !!c.needs_approval,
+    requests: (c.club_requests ?? []).map((r: Row) => toOwner(r.user_id, one(r.profiles))),
     members: (c.club_members ?? []).map((m: Row) => m.user_id),
     posts: one(c.club_posts)?.count ?? 0,
   }));
@@ -96,6 +102,7 @@ export interface NewClub {
   end: string;
   isPrivate: boolean;
   password: string; // 비공개 모임만
+  needsApproval: boolean;
 }
 
 export async function createClub(uid: string, v: NewClub): Promise<string> {
@@ -112,6 +119,7 @@ export async function createClub(uid: string, v: NewClub): Promise<string> {
       start_date: v.start || null,
       end_date: v.end || null,
       is_private: v.isPrivate,
+      needs_approval: v.needsApproval,
     })
     .select('id')
     .single();
@@ -125,6 +133,36 @@ export async function createClub(uid: string, v: NewClub): Promise<string> {
     }
   }
   return id;
+}
+
+export type ClubInfo = Omit<NewClub, 'isbn' | 'title' | 'author' | 'cover'>;
+
+/** 모임 정보 수정 (모임장). 비밀번호를 비워 두면 그대로 */
+export async function updateClub(id: string, v: ClubInfo) {
+  check(
+    await db()
+      .from('clubs')
+      .update({
+        name: v.name,
+        intro: v.intro,
+        start_date: v.start || null,
+        end_date: v.end || null,
+        is_private: v.isPrivate,
+        needs_approval: v.needsApproval,
+      })
+      .eq('id', id),
+  );
+  if (v.isPrivate && v.password) check(await db().rpc('set_club_password', { p_club: id, p_password: v.password }));
+}
+
+/** 승인이 필요한 오픈 모임에 참여 신청 / 취소 */
+export async function setRequest(uid: string, clubId: string, on: boolean) {
+  if (on) check(await db().from('club_requests').insert({ club_id: clubId, user_id: uid }));
+  else check(await db().from('club_requests').delete().eq('club_id', clubId).eq('user_id', uid));
+}
+
+export async function approveMember(clubId: string, userId: string) {
+  check(await db().rpc('approve_member', { p_club: clubId, p_user: userId }));
 }
 
 /** 비공개 모임 참여. 비밀번호가 틀리면 false */

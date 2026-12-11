@@ -1,27 +1,30 @@
 import { useBack } from '../back';
 import { useState } from 'react';
-import type { NewClub } from '../clubs';
+import type { Club, NewClub } from '../clubs';
+import { Toggle } from './Toggles';
 import { lookupIsbn, type BookHit, type SearchBy } from '../lib';
 import { BookHits, SearchByPick, useBookSearch } from './BookSearch';
 
 interface Props {
+  club?: Club; // 있으면 이 모임의 정보 수정
   onCancel: () => void;
-  onCreate: (v: NewClub) => Promise<void>;
+  onSubmit: (v: NewClub) => Promise<void>;
 }
 
 type Picked = Pick<BookHit, 'isbn' | 'title' | 'author' | 'cover'>;
 
-/** 새 모임: 책 고르기 → 이름·소개·기간 */
-export default function ClubForm({ onCancel, onCreate }: Props) {
+/** 새 모임: 책 고르기 → 이름·소개·기간. 수정할 때는 책을 바꾸지 않는다 */
+export default function ClubForm({ club, onCancel, onSubmit }: Props) {
   useBack(true, onCancel);
   const [query, setQuery] = useState('');
   const search = useBookSearch();
-  const [book, setBook] = useState<Picked | null>(null);
-  const [name, setName] = useState('');
-  const [intro, setIntro] = useState('');
-  const [start, setStart] = useState('');
-  const [end, setEnd] = useState('');
-  const [isPrivate, setPrivate] = useState(false);
+  const [book, setBook] = useState<Picked | null>(club ?? null);
+  const [name, setName] = useState(club?.name ?? '');
+  const [intro, setIntro] = useState(club?.intro ?? '');
+  const [start, setStart] = useState(club?.start ?? '');
+  const [end, setEnd] = useState(club?.end ?? '');
+  const [isPrivate, setPrivate] = useState(club?.isPrivate ?? false);
+  const [needsApproval, setApproval] = useState(club?.needsApproval ?? true);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -58,7 +61,8 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
     if (search.hits) find(by);
   };
 
-  const passwordOk = !isPrivate || password.trim().length >= 4;
+  const keepPassword = !!club?.isPrivate && !password.trim(); // 이미 비공개면 비워 둘 수 있다
+  const passwordOk = !isPrivate || keepPassword || password.trim().length >= 4;
   const canSave = !!book && !!name.trim() && (!start || !end || end >= start) && passwordOk && !busy;
 
   return (
@@ -71,16 +75,19 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
           if (!canSave) return;
           setBusy(true);
           try {
-            await onCreate({ ...book, name: name.trim(), intro: intro.trim(), start, end, isPrivate, password: password.trim() });
+            const { isbn, title, author, cover } = book;
+            await onSubmit({ isbn, title, author, cover, name: name.trim(), intro: intro.trim(), start, end, isPrivate, password: password.trim(), needsApproval });
           } catch (err) {
             console.error(err);
-            setMsg('모임을 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
+            setMsg(club ? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' : '모임을 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
             setBusy(false);
           }
         }}
       >
-        <h2>함께 읽기 모임 만들기</h2>
+        <h2>{club ? '모임 정보 수정' : '함께 읽기 모임 만들기'}</h2>
 
+        {!club && (
+        <>
         <SearchByPick value={search.by} onChange={changeBy} />
         <label>
           함께 읽을 책 (제목, 작가, 출판사 또는 ISBN)
@@ -103,6 +110,9 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
 
         {msg && <p className="warn" role="alert">{msg}</p>}
         <BookHits search={search} onChoose={choose} />
+        </>
+        )}
+        {club && msg && <p className="warn" role="alert">{msg}</p>}
         {book && !search.hits && (
           <div className="clubbook">
             <span className="hcover">{book.cover && <img src={book.cover} alt="" referrerPolicy="no-referrer" />}</span>
@@ -141,16 +151,20 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
         </div>
         {isPrivate ? (
           <label>
-            참가 비밀번호 (4자 이상)
+            {club?.isPrivate ? '새 비밀번호 (바꿀 때만 입력)' : '참가 비밀번호 (4자 이상)'}
             <input value={password} onChange={(e) => setPassword(e.target.value)} maxLength={30} autoComplete="off" autoCapitalize="none" spellCheck={false} />
           </label>
         ) : (
-          <p className="muted small">누구나 참여하고 글을 볼 수 있어요.</p>
+          <p className="muted small">{needsApproval ? '누구나 신청할 수 있어요.' : '누구나 참여하고 글을 볼 수 있어요.'}</p>
         )}
+        <div className="visfield">
+          <Toggle label="모임장 승인 후 참여" on={needsApproval} onChange={setApproval} />
+        </div>
+        {needsApproval && <p className="muted small">내가 승인한 사람만 들어와 글을 보고 쓸 수 있어요.</p>}
 
         <div className="actions">
           <button type="button" className="link" onClick={onCancel}>취소</button>
-          <button type="submit" className="primary" disabled={!canSave}>모임 만들기</button>
+          <button type="submit" className="primary" disabled={!canSave}>{club ? '저장' : '모임 만들기'}</button>
         </div>
       </form>
     </div>

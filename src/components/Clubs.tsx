@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createClub, deleteClub, fetchClubs, joinWithPassword, setMember, type Club } from '../clubs';
+import { approveMember, createClub, deleteClub, fetchClubs, joinWithPassword, setMember, setRequest, updateClub, type Club } from '../clubs';
 import { clearInvite } from '../invite';
 import ClubForm from './ClubForm';
 import ClubRoom, { periodOf } from './ClubRoom';
@@ -73,6 +73,14 @@ export default function Clubs({ myId, shelf, invite, onInviteUsed }: Props) {
             if (ok) await load();
             return ok;
           }}
+          onRequest={(on) => run(() => setRequest(myId, current.id, on), on ? '신청하지 못했어요.' : '취소하지 못했어요.')}
+          onDecide={(userId, accept) =>
+            run(() => (accept ? approveMember(current.id, userId) : setRequest(userId, current.id, false)), '처리하지 못했어요.')
+          }
+          onEdit={async (v) => {
+            await updateClub(current.id, v); // 실패하면 수정 창에 알려 준다
+            await load();
+          }}
           onDelete={() =>
             run(async () => {
               await deleteClub(current.id);
@@ -92,9 +100,11 @@ export default function Clubs({ myId, shelf, invite, onInviteUsed }: Props) {
       <span className="htext">
         <strong>{c.name}</strong>
         <span>{c.title}</span>
+        {c.host.id === myId && c.requests.length > 0 && <span className="reqnote">참여 신청 {c.requests.length}명</span>}
+        {c.host.id !== myId && c.requests.some((r) => r.id === myId) && <span className="reqnote">승인 기다리는 중</span>}
         <span>
-          {c.isPrivate && '비공개, '}{c.members.length}명 참여
-          {(!c.isPrivate || c.members.includes(myId)) && `, 글 ${c.posts}개`}
+          {c.isPrivate && '비공개, '}{c.needsApproval && '승인제, '}{c.members.length}명 참여
+          {((!c.isPrivate && !c.needsApproval) || c.members.includes(myId)) && `, 글 ${c.posts}개`}
           {periodOf(c) && `, ${periodOf(c)}`}
         </span>
       </span>
@@ -128,7 +138,7 @@ export default function Clubs({ myId, shelf, invite, onInviteUsed }: Props) {
       {creating && (
         <ClubForm
           onCancel={() => setCreating(false)}
-          onCreate={async (v) => {
+          onSubmit={async (v) => {
             const id = await createClub(myId, v);
             await load();
             setCreating(false);

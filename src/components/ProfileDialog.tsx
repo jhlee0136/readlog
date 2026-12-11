@@ -1,13 +1,16 @@
 import { useBack } from '../back';
+import InstallHint from './InstallHint';
 import { useEffect, useState } from 'react';
-import type { Profile } from '../db';
+import type { Profile, ProfileInput } from '../db';
+import { squarePhoto } from '../photo';
+import { Avatar } from './people';
 import { isHandleTaken } from '../db';
 import { validateHandle } from '../lib';
 
 interface Props {
   profile: Profile;
   first: boolean; // 처음 ID를 정하는 경우
-  onSave: (v: { handle: string; name: string; bio: string }) => Promise<void>;
+  onSave: (v: ProfileInput) => Promise<void>;
   onClose: () => void;
   onSignOut: () => void;
 }
@@ -23,6 +26,29 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
   const [check, setCheck] = useState<Check>('idle');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [photo, setPhoto] = useState<Blob | null | undefined>(undefined); // 저장을 눌러야 반영된다
+  const [preview, setPreview] = useState('');
+
+  useEffect(() => {
+    if (!photo) return setPreview('');
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  const shownPhoto = photo === undefined ? profile.avatar : preview || undefined;
+
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // 같은 사진을 다시 고를 수 있게
+    if (!file) return;
+    try {
+      setPhoto(await squarePhoto(file));
+      setErr('');
+    } catch {
+      setErr('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.');
+    }
+  };
 
   const h = handle.trim().toLowerCase();
   const formatError = h ? validateHandle(h) : '';
@@ -57,12 +83,12 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
     if (!canSave) return;
     setBusy(true);
     try {
-      await onSave({ handle: h, name: name.trim(), bio: bio.trim() });
+      await onSave({ handle: h, name: name.trim(), bio: bio.trim(), photo });
       onClose();
     } catch (ex) {
       const m = (ex as Error).message;
       if (m === 'taken') setCheck('taken');
-      else setErr(m === 'invalid' ? '사용할 수 없는 ID예요.' : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      else setErr(m === 'invalid' ? '사용할 수 없는 ID예요.' : m === 'photo' ? '사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.' : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
       setBusy(false);
     }
   };
@@ -80,6 +106,15 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
       <form className="dialog" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <h2>{first ? '사용할 ID를 정해 주세요' : '프로필 수정'}</h2>
         {first && <p className="muted small">다른 사람이 나를 찾고 팔로우할 때 쓰는 ID예요. 나중에 바꿀 수 있어요.</p>}
+
+        <div className="photofield">
+          <Avatar o={{ name: name || profile.name, avatar: shownPhoto }} big />
+          <label className="ghost sm photopick">
+            사진 바꾸기
+            <input type="file" accept="image/*" onChange={pick} />
+          </label>
+          {shownPhoto && <button type="button" className="link" onClick={() => setPhoto(null)}>사진 지우기</button>}
+        </div>
 
         <label>
           ID
@@ -101,6 +136,8 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
         </label>
 
         {err && <p className="warn">{err}</p>}
+        {!first && <InstallHint always />}
+
         <div className="actions">
           {!first && <button type="button" className="link signout" onClick={onSignOut}>로그아웃</button>}
           <button type="button" className="link" onClick={onClose}>{first ? '나중에' : '취소'}</button>

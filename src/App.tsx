@@ -11,6 +11,10 @@ import { pendingInvite } from './invite';
 import Landing from './components/Landing';
 import TabIcon from './components/TabIcon';
 import Today from './components/Today';
+import Notifications from './components/Notifications';
+import NextMeetingCard from './components/NextMeetingCard';
+import InstallHint from './components/InstallHint';
+import { useNotifications, type Noti } from './notifications';
 import Shelf from './components/Shelf';
 import Summary from './components/Summary';
 import Calendar from './components/Calendar';
@@ -22,7 +26,7 @@ import Wrapped, { type SocialStats } from './components/Wrapped';
 import BookViewer from './components/BookViewer';
 import AddBookDialog from './components/AddBookDialog';
 
-type Tab = 'dm' | 'today' | 'shelf' | 'calendar' | 'feed' | 'explore' | 'wrapped';
+type Tab = 'noti' | 'dm' | 'today' | 'shelf' | 'calendar' | 'feed' | 'explore' | 'wrapped';
 
 export default function App() {
   const { me, ready, enabled } = useAuth();
@@ -58,6 +62,7 @@ function Main({ me }: { me: Me | null }) {
   const feed = useFeed(me, tab === 'feed', myName);
   const quotes = usePublicQuotes(me, tab === 'explore', myName);
   const dm = useMessages(me);
+  const noti = useNotifications(me?.id ?? null);
   const liked = useLikedQuotes(me, tab === 'today');
   const [chatWith, setChatWith] = useState<Owner | null>(null);
   const [editing, setEditing] = useState(false);
@@ -81,6 +86,25 @@ function Main({ me }: { me: Me | null }) {
     if (t === 'dm') setChatWith(null);
     window.scrollTo(0, 0);
   };
+  // 직접 바꾼 사진이 있으면 그것, 프로필을 읽기 전에는 구글 사진
+  const myPhoto = profile ? profile.avatar : me?.avatar;
+
+  // 알림·오늘 화면에서 모임으로 바로 가기
+  const openClub = (id: string) => {
+    setInvite(id);
+    go('explore');
+  };
+  const openNoti = (n: Noti) => {
+    if (n.clubId) return openClub(n.clubId);
+    const mine = n.readingId ?? items.find((r) => r.quotes.some((q) => q.id === n.quoteId))?.id;
+    if (mine && items.some((r) => r.id === mine)) return openMine(mine);
+    if (n.type === 'follow') {
+      go('explore');
+      setViewing(n.actor.id);
+      setViewingPerson(n.actor);
+    }
+  };
+
   // 다른 탭에서 뒤로가기를 누르면 첫 화면(오늘)으로
   useBack(tab !== 'today', () => go('today'), true);
   const tabButton = (id: Tab, label: string) => (
@@ -107,6 +131,11 @@ function Main({ me }: { me: Me | null }) {
           {tabButton('calendar', '달력')}
           {tabButton('wrapped', '책말 결산')}
           {social && (
+            <button className={`t-noti ${tab === 'noti' ? 'on' : ''}`} aria-current={tab === 'noti' ? 'page' : undefined} onClick={() => go('noti')}>
+              <span>알림{noti.unread > 0 ? ` ${noti.unread}` : ''}</span>
+            </button>
+          )}
+          {social && (
             <button className={`t-dm ${tab === 'dm' ? 'on' : ''}`} aria-current={tab === 'dm' ? 'page' : undefined} onClick={() => go('dm')}>
               <span>메시지{dm.unread > 0 ? ` ${dm.unread}` : ''}</span>
             </button>
@@ -122,6 +151,13 @@ function Main({ me }: { me: Me | null }) {
           <span>책말 결산</span>
         </button>
         {me && (
+          <button className={`headwrap headdm ${tab === 'noti' ? 'on' : ''}`} onClick={() => go('noti')}>
+            <TabIcon name="noti" />
+            <span>알림{noti.unread > 0 ? `, 안 읽음 ${noti.unread}개` : ''}</span>
+            {noti.unread > 0 && <b aria-hidden="true">{noti.unread > 99 ? '99+' : noti.unread}</b>}
+          </button>
+        )}
+        {me && (
           <button className={`headwrap headdm ${tab === 'dm' ? 'on' : ''}`} onClick={() => go('dm')}>
             <TabIcon name="dm" />
             <span>메시지{dm.unread > 0 ? `, 안 읽음 ${dm.unread}개` : ''}</span>
@@ -132,7 +168,7 @@ function Main({ me }: { me: Me | null }) {
           <div className="me">
             <button className="mebtn" onClick={() => setEditing(true)} aria-label="프로필 수정" title="프로필 수정">
               <span className="avatar">
-                {me.avatar ? <img src={me.avatar} alt="" referrerPolicy="no-referrer" /> : me.name[0]}
+                {myPhoto ? <img src={myPhoto} alt="" referrerPolicy="no-referrer" /> : (profile?.name ?? me.name)[0]}
               </span>
               {profile?.handleSet && <span className="muted small">@{profile.handle}</span>}
             </button>
@@ -149,6 +185,9 @@ function Main({ me }: { me: Me | null }) {
 
       <main>
         {tab !== 'explore' && tab !== 'feed' && loading && <p className="muted center">책장을 불러오는 중…</p>}
+        {tab === 'today' && !loading && me && <NextMeetingCard onOpen={openClub} />}
+        {tab === 'today' && !loading && <InstallHint />}
+        {tab === 'noti' && me && <Notifications noti={noti} onOpen={openNoti} />}
         {tab === 'today' && !loading && (
           <Today
             items={items}

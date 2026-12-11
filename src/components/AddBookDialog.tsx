@@ -84,7 +84,7 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
   return (
     <div className="overlay" onClick={onCancel}>
       <form
-        className="dialog"
+        className="dialog addbook"
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
@@ -106,12 +106,12 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
       >
         <h2>책 등록</h2>
 
-        <SearchByPick value={search.by} onChange={changeBy} />
-        <label>
-          제목, 작가, 출판사 또는 ISBN
+        <div className="findbook">
+          <SearchByPick value={search.by} onChange={changeBy} />
           <div className="inline">
             <input
               autoFocus
+              aria-label="제목, 작가, 출판사 또는 ISBN"
               value={query}
               onChange={(e) => { setQuery(e.target.value); setStatus('idle'); }}
               onKeyDown={(e) => {
@@ -121,45 +121,48 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
                 (e.target as HTMLInputElement).blur();
                 find();
               }}
-              placeholder="예: 소년이 온다"
+              placeholder="제목, 작가, 출판사, ISBN"
               enterKeyHint="search"
             />
             <button type="button" className="ghost" disabled={!query.trim() || status === 'loading'} onClick={() => find()}>
               {status === 'loading' ? '찾는 중…' : '찾기'}
             </button>
           </div>
-        </label>
+        </div>
 
         {search.hits?.length === 0 && !search.more && <p className="warn">검색 결과가 없어요. 검색어를 줄이거나 검색 범위를 바꿔 보세요.</p>}
         <BookHits search={search} onChoose={choose} />
+
+        {status === 'not_found' && <p className="warn">책 정보를 찾지 못했어요. 직접 입력해 주세요.</p>}
+        {status === 'no_key' && <p className="warn">도서 API 키가 설정되지 않았어요. 직접 입력해 주세요.</p>}
+        {status === 'error' && <p className="warn">조회 중 문제가 생겼어요. 잠시 후 다시 시도하거나 직접 입력해 주세요.</p>}
 
         <div className="preview">
           <div className="thumb">
             {cover && coverOk ? <img src={cover} alt="" onError={() => setCoverOk(false)} /> : <span>표지</span>}
           </div>
           <div className="fields">
-            {status === 'not_found' && <p className="warn">책 정보를 찾지 못했어요. 직접 입력해 주세요.</p>}
-            {status === 'no_key' && <p className="warn">도서 API 키가 설정되지 않았어요. 직접 입력해 주세요.</p>}
-            {status === 'error' && <p className="warn">조회 중 문제가 생겼어요. 잠시 후 다시 시도하거나 직접 입력해 주세요.</p>}
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="제목" />
-            <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="저자" />
-            <input value={pages} onChange={(e) => setPages(e.target.value)} placeholder="쪽수" type="number" min={1} />
-            <select value={kdc} onChange={(e) => setKdc(e.target.value)} aria-label="분류">
-              <option value="">분류 선택 (KDC)</option>
-              {KDC_CLASSES.map((c) => (
-                <option key={c.code} value={c.code}>{c.code} {c.name}</option>
-              ))}
-            </select>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="제목" aria-label="제목" />
+            <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="저자" aria-label="저자" />
+            <div className="meta">
+              <input value={pages} onChange={(e) => setPages(e.target.value)} placeholder="쪽수" aria-label="쪽수" type="number" min={1} />
+              <select value={kdc} onChange={(e) => setKdc(e.target.value)} aria-label="분류">
+                <option value="">분류</option>
+                {KDC_CLASSES.map((c) => (
+                  <option key={c.code} value={c.code}>{c.code} {c.name}</option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
-        <div className="inline two">
+        <div className="dates">
           <label>
-            읽기 시작한 날 (선택)
+            읽기 시작한 날
             <input type="date" value={start} max={end || undefined} onChange={(e) => setStart(e.target.value)} />
           </label>
           <label>
-            다 읽은 날 (선택)
+            다 읽은 날
             <input type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
           </label>
         </div>

@@ -21,6 +21,8 @@ export interface Option {
 
 export interface Meeting {
   id: string;
+  clubId: string;
+  clubName: string; // 오늘 화면에서만 채워진다
   creatorId: string;
   creatorName: string;
   title: string;
@@ -40,7 +42,10 @@ export async function fetchMeetings(clubId: string): Promise<Meeting[]> {
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) throw new Error(error.message);
-  return ((data ?? []) as unknown as Row[]).map((m) => {
+  return ((data ?? []) as unknown as Row[]).map(toMeeting);
+}
+
+function toMeeting(m: Row): Meeting {
     const options: Option[] = (m.club_meeting_options ?? [])
       .map((o: Row) => ({
         id: o.id,
@@ -50,6 +55,8 @@ export async function fetchMeetings(clubId: string): Promise<Meeting[]> {
       .sort((a: Option, z: Option) => a.at.getTime() - z.at.getTime());
     return {
       id: m.id,
+      clubId: m.club_id,
+      clubName: m.clubs?.name ?? '',
       creatorId: m.user_id,
       creatorName: m.profiles?.display_name || '독서가',
       title: m.title,
@@ -57,7 +64,25 @@ export async function fetchMeetings(clubId: string): Promise<Meeting[]> {
       options,
       confirmed: options.find((o) => o.id === m.confirmed_option),
     };
-  });
+}
+
+/** 내가 참여한 모든 모임에서 가장 가까운 약속 (참여한 모임의 약속만 읽힌다) */
+export function useUpcoming(enabled: boolean) {
+  const [next, setNext] = useState<Meeting | undefined>();
+  useEffect(() => {
+    if (!enabled || !supabase) return;
+    supabase
+      .from('club_meetings')
+      .select(`${SELECT}, clubs(name)`)
+      .not('confirmed_option', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(100)
+      .then(({ data, error }) => {
+        if (error) console.error(error.message);
+        else setNext(nextMeeting(((data ?? []) as unknown as Row[]).map(toMeeting)));
+      });
+  }, [enabled]);
+  return next;
 }
 
 export async function createMeeting(uid: string, clubId: string, v: { title: string; place: string; times: Date[] }) {
