@@ -5,10 +5,12 @@ import { spineStyle, isDone } from '../lib';
 import Shelf from './Shelf';
 import QuoteCard from './QuoteCard';
 import Clubs from './Clubs';
+import type { MyShelf } from './ClubShelf';
 import { Avatar } from './people';
 import type { usePublicQuotes } from '../social';
 
 interface Props {
+  shelf: MyShelf; // 함께 읽기에서 다 읽은 책을 꽂는 곳
   readers: Reader[];
   following: string[];
   loading: boolean;
@@ -28,7 +30,7 @@ interface Props {
 
 const thisYear = String(new Date().getFullYear());
 
-export default function Explore({ readers, following, loading, error, onToggleFollow, search, viewing, person, onView, onOpenBook, quotes, myId, onMyShelf, onOpenMine, onMessage }: Props) {
+export default function Explore({ readers, following, loading, error, onToggleFollow, search, viewing, person, onView, onOpenBook, quotes, myId, onMyShelf, onOpenMine, onMessage, shelf }: Props) {
   const [only, setOnly] = useState(false);
   const [section, setSection] = useState<'quotes' | 'clubs'>('quotes');
   const [q, setQ] = useState('');
@@ -118,7 +120,7 @@ export default function Explore({ readers, following, loading, error, onToggleFo
     return (
       <div>
         {sections}
-        <Clubs myId={myId} />
+        <Clubs myId={myId} shelf={shelf} />
       </div>
     );
   }

@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { KINDS, addPost, addReply, deletePost, deleteReply, fetchPosts, type Club, type Post, type PostKind } from '../clubs';
 import { Avatar, ago } from './people';
 import Comments from './Comments';
+import ClubShelf, { type MyShelf } from './ClubShelf';
 import { Toggle } from './Toggles';
 
 interface Props {
   club: Club;
   myId: string;
+  shelf: MyShelf;
   onBack: () => void;
   onMember: (on: boolean) => Promise<void>;
   onDelete: () => Promise<void>;
@@ -63,7 +65,7 @@ function PostCard({ p, myId, isHost, isMember, onReply, onDeleteReply, onDelete 
 }
 
 /** 모임 방: 소개 + 글(발제·질문·느낌) + 댓글 */
-export default function ClubRoom({ club, myId, onBack, onMember, onDelete }: Props) {
+export default function ClubRoom({ club, myId, shelf, onBack, onMember, onDelete }: Props) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [error, setError] = useState('');
   const [kind, setKind] = useState<PostKind>('topic');
@@ -140,6 +142,8 @@ export default function ClubRoom({ club, myId, onBack, onMember, onDelete }: Pro
           <button className="primary" onClick={() => onMember(true)}>모임 참여하기</button>
         )}
       </div>
+
+      {isMember && <ClubShelf club={club} shelf={shelf} />}
 
       {error && <p className="warn" role="alert">{error}</p>}
 

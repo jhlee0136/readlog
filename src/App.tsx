@@ -198,6 +198,7 @@ function Main({ me }: { me: Me | null }) {
             myId={me?.id ?? ''}
             onMyShelf={() => go('shelf')}
             onOpenMine={openMine}
+            shelf={{ items, loading, add, update, open: openMine }}
             onMessage={(to) => {
               go('dm');
               setChatWith(to);

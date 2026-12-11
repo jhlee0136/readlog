@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { createClub, deleteClub, fetchClubs, setMember, type Club } from '../clubs';
 import ClubForm from './ClubForm';
 import ClubRoom, { periodOf } from './ClubRoom';
+import type { MyShelf } from './ClubShelf';
 
 /** 함께 읽기: 모임 목록 ↔ 모임 방 */
-export default function Clubs({ myId }: { myId: string }) {
+export default function Clubs({ myId, shelf }: { myId: string; shelf: MyShelf }) {
   const [clubs, setClubs] = useState<Club[] | null>(null);
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -49,6 +50,7 @@ export default function Clubs({ myId }: { myId: string }) {
           key={current.id}
           club={current}
           myId={myId}
+          shelf={shelf}
           onBack={() => open(null)}
           onMember={(on) => run(() => setMember(myId, current.id, on), on ? '참여하지 못했어요.' : '나가지 못했어요.')}
           onDelete={() =>
