@@ -1093,3 +1093,9 @@ input[type="date"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: bor
   .top nav.tabs { order: 5; flex: 0 0 100%; flex-wrap: wrap; }
   .top .addbtn { margin-left: auto; }
 }
+
+/* 휴대폰에서 책 등록은 화면 전체를 쓰고, 저장 버튼은 맨 아래에 */
+@media (max-width: 720px) {
+  .dialog.addbook { height: 100vh; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; padding-top: calc(24px + env(safe-area-inset-top)); }
+  .addbook .actions { margin-top: auto; }
+}

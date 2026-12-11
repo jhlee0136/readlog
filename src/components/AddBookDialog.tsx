@@ -2,8 +2,8 @@ import { useBack } from '../back';
 import { useState } from 'react';
 import type { Reading, Visibility } from '../types';
 import { VisibilityPick } from './Toggles';
-import { KDC_CLASSES, lookupIsbn, todayStr, uid, type BookHit, type SearchBy } from '../lib';
-import { BookHits, SearchByPick, useBookSearch } from './BookSearch';
+import { KDC_CLASSES, lookupIsbn, todayStr, uid, type BookHit } from '../lib';
+import { BookHits, useBookSearch } from './BookSearch';
 
 interface Props {
   initialStart?: string;
@@ -53,19 +53,13 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
     }
   };
 
-  const find = async (by?: SearchBy) => {
+  const find = async () => {
     if (!query.trim()) return;
     search.clear();
     if (typedIsbn) return fill(typedIsbn);
     setStatus('loading');
-    const r = await search.search(query.trim(), by);
+    const r = await search.search(query.trim());
     if (r) setStatus(r.ok ? 'idle' : r.reason);
-  };
-
-  // 검색한 뒤에 범위를 바꾸면 바로 다시 찾는다
-  const changeBy = (by: SearchBy) => {
-    search.setBy(by);
-    if (search.hits) find(by);
   };
 
   const choose = (h: BookHit) => {
@@ -107,7 +101,6 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
         <h2>책 등록</h2>
 
         <div className="findbook">
-          <SearchByPick value={search.by} onChange={changeBy} />
           <div className="inline">
             <input
               autoFocus
@@ -130,7 +123,7 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
           </div>
         </div>
 
-        {search.hits?.length === 0 && !search.more && <p className="warn">검색 결과가 없어요. 검색어를 줄이거나 검색 범위를 바꿔 보세요.</p>}
+        {search.hits?.length === 0 && !search.more && <p className="warn">검색 결과가 없어요. 검색어를 줄여서 다시 찾아 보세요.</p>}
         <BookHits search={search} onChoose={choose} />
 
         {status === 'not_found' && <p className="warn">책 정보를 찾지 못했어요. 직접 입력해 주세요.</p>}
