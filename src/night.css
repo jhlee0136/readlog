@@ -43,7 +43,7 @@
 [data-theme='night'] .search, [data-theme='night'] .idfield, [data-theme='night'] .filebtn { background-color: #1a2125; border-color: #44525a; }
 
 /* 채운 버튼은 어두운 청록에 흰 글자 */
-[data-theme='night'] .primary, [data-theme='night'] .years button.on, [data-theme='night'] .msg.mine p,
+[data-theme='night'] .primary, [data-theme='night'] .msg.mine p,
 [data-theme='night'] .mgrid .meet, [data-theme='night'] .avatar { background: var(--green); border-color: var(--green); color: #fffbe9; }
 [data-theme='night'] .primary:hover:not(:disabled) { background: var(--accent-press); }
 [data-theme='night'] .primary:disabled { background: #2d373c; border-color: #2d373c; color: #7f8880; }
@@ -109,3 +109,4 @@
   box-shadow: 0 18px 26px -14px #000c;
   height: 224px;
 }
+[data-theme='night'] .yearsel { border-color: #4a585f; }

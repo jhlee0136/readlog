@@ -74,24 +74,23 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
 
   return (
     <>
+      {/* 정리 방식 탭과 연도 선택을 한 줄에 */}
       <div className="sections shelfseg" role="group" aria-label="책장 정리 방식">
         <button aria-pressed={mode === 'time'} onClick={() => setMode('time')}>읽은 순서</button>
         <button aria-pressed={mode === 'kdc'} onClick={() => setMode('kdc')}>분류별</button>
-      </div>
-
-      <div className="years" role="group" aria-label="연도 선택">
-        {mode === 'kdc' && (
-          <button className={year === 'all' ? 'on' : ''} aria-pressed={year === 'all'} onClick={() => setPicked('all')}>
-            <b>전체</b>
-            <small>{items.length}권</small>
-          </button>
-        )}
-        {years.map((y) => (
-          <button key={y} className={year === y ? 'on' : ''} aria-pressed={year === y} onClick={() => setPicked(y)}>
-            <b>{yearLabel(y)}</b>
-            <small>{items.filter((r) => yearOf(r) === y).length}권</small>
-          </button>
-        ))}
+        <select
+          className="yearsel"
+          value={String(year)}
+          onChange={(e) => setPicked(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+          aria-label="연도 선택"
+        >
+          {mode === 'kdc' && <option value="all">전체 ({items.length}권)</option>}
+          {years.map((y) => (
+            <option key={y} value={y}>
+              {yearLabel(y)} ({items.filter((r) => yearOf(r) === y).length}권)
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="shelves">
