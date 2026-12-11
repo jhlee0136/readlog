@@ -123,8 +123,17 @@ function Main({ me }: { me: Me | null }) {
 
   // 다른 탭에서 뒤로가기를 누르면 첫 화면(오늘)으로
   useBack(tab !== 'today', () => go('today'), true);
-  const tabButton = (id: Tab, label: string) => (
-    <button className={`t-${id} ${tab === id ? 'on' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
+  // 책장·달력·결산·읽고 싶은 책은 모두 '내 서재' 안에 있다
+  const library = tab === 'shelf' || tab === 'calendar' || tab === 'wrapped';
+  const subButton = (label: string, on: boolean, open: () => void) => (
+    <button className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={open}>{label}</button>
+  );
+  const openShelf = (view: 'books' | 'wish') => {
+    setShelfView(view);
+    go('shelf');
+  };
+  const tabButton = (id: Tab, label: string, on = tab === id) => (
+    <button className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(id)}>
       <TabIcon name={id} />
       <span>{label}</span>
     </button>
@@ -132,66 +141,47 @@ function Main({ me }: { me: Me | null }) {
 
   return (
     <div className="app">
+      {/* 상단에는 나(ID), 알림, 메시지만. 화면 이동은 메뉴에서 한다 */}
       <header className="top">
-        <h1>읽은 책장</h1>
+        {me ? (
+          <button className="mebtn" onClick={() => setEditing(true)} title="프로필과 설정">
+            <span className="avatar">
+              {myPhoto ? <img src={myPhoto} alt="" referrerPolicy="no-referrer" /> : (profile?.name ?? me.name)[0]}
+            </span>
+            <span className="mename">{profile?.handleSet ? `@${profile.handle}` : myName.name}</span>
+          </button>
+        ) : (
+          <h1>읽은 책장</h1>
+        )}
         {/* 휴대폰에서는 화면 아래 고정 메뉴바가 된다. 가운데가 책 등록 */}
         <nav className="tabs" aria-label="메뉴">
           {tabButton('today', '오늘')}
-          {tabButton('shelf', '책장')}
+          {tabButton('shelf', '내 서재', library)}
           <button className="navadd" onClick={() => setAdding({})}>
             <TabIcon name="add" />
             <span>책 등록</span>
           </button>
           {social && tabButton('feed', '피드')}
           {social && tabButton('explore', '둘러보기')}
-          {tabButton('calendar', '달력')}
-          {tabButton('wrapped', '책말 결산')}
-          {social && (
-            <button className={`t-noti ${tab === 'noti' ? 'on' : ''}`} aria-current={tab === 'noti' ? 'page' : undefined} onClick={() => go('noti')}>
-              <span>알림{noti.unread > 0 ? ` ${noti.unread}` : ''}</span>
-            </button>
-          )}
-          {social && (
-            <button className={`t-dm ${tab === 'dm' ? 'on' : ''}`} aria-current={tab === 'dm' ? 'page' : undefined} onClick={() => go('dm')}>
-              <span>메시지{dm.unread > 0 ? ` ${dm.unread}` : ''}</span>
-            </button>
-          )}
         </nav>
         <button className="primary addbtn" onClick={() => setAdding({})}>+ 책 등록</button>
-        <button className={`headwrap ${tab === 'calendar' ? 'on' : ''}`} onClick={() => go('calendar')}>
-          <TabIcon name="calendar" />
-          <span>달력</span>
-        </button>
-        <button className={`headwrap ${tab === 'wrapped' ? 'on' : ''}`} onClick={() => go('wrapped')}>
-          <TabIcon name="wrapped" />
-          <span>책말 결산</span>
-        </button>
         {me && (
-          <button className={`headwrap headdm ${tab === 'noti' ? 'on' : ''}`} onClick={() => go('noti')}>
-            <TabIcon name="noti" />
-            <span>알림{noti.unread > 0 ? `, 안 읽음 ${noti.unread}개` : ''}</span>
-            {noti.unread > 0 && <b aria-hidden="true">{noti.unread > 99 ? '99+' : noti.unread}</b>}
-          </button>
-        )}
-        {me && (
-          <button className={`headwrap headdm ${tab === 'dm' ? 'on' : ''}`} onClick={() => go('dm')}>
-            <TabIcon name="dm" />
-            <span>메시지{dm.unread > 0 ? `, 안 읽음 ${dm.unread}개` : ''}</span>
-            {dm.unread > 0 && <b aria-hidden="true">{dm.unread > 99 ? '99+' : dm.unread}</b>}
-          </button>
-        )}
-        <ThemeToggle />
-        {me && (
-          <div className="me">
-            <button className="mebtn" onClick={() => setEditing(true)} aria-label="프로필 수정" title="프로필 수정">
-              <span className="avatar">
-                {myPhoto ? <img src={myPhoto} alt="" referrerPolicy="no-referrer" /> : (profile?.name ?? me.name)[0]}
-              </span>
-              {profile?.handleSet && <span className="muted small">@{profile.handle}</span>}
+          <>
+            <button className={`headwrap headdm ${tab === 'noti' ? 'on' : ''}`} onClick={() => go('noti')}>
+              <TabIcon name="noti" />
+              <span>알림{noti.unread > 0 ? `, 안 읽음 ${noti.unread}개` : ''}</span>
+              {noti.unread > 0 && <b aria-hidden="true">{noti.unread > 99 ? '99+' : noti.unread}</b>}
             </button>
-            <button className={`link ${profile ? 'headout' : ''}`} onClick={signOut}>로그아웃</button>
-          </div>
+            <button className={`headwrap headdm ${tab === 'dm' ? 'on' : ''}`} onClick={() => go('dm')}>
+              <TabIcon name="dm" />
+              <span>메시지{dm.unread > 0 ? `, 안 읽음 ${dm.unread}개` : ''}</span>
+              {dm.unread > 0 && <b aria-hidden="true">{dm.unread > 99 ? '99+' : dm.unread}</b>}
+            </button>
+            {/* 프로필을 못 읽으면 설정 창이 열리지 않으므로 여기서 로그아웃할 수 있게 */}
+            {loaded && !profile && <button className="link" onClick={signOut}>로그아웃</button>}
+          </>
         )}
+        {!me && <ThemeToggle />}
       </header>
       {!me && <p className="localnote">로그인이 설정되지 않아 이 브라우저에만 저장되는 로컬 모드예요.</p>}
       {error && (
@@ -201,6 +191,14 @@ function Main({ me }: { me: Me | null }) {
       )}
 
       <main>
+        {library && (
+          <nav className="seg subnav" aria-label="내 서재">
+            {subButton('책장', tab === 'shelf' && shelfView === 'books', () => openShelf('books'))}
+            {subButton('달력', tab === 'calendar', () => go('calendar'))}
+            {subButton('결산', tab === 'wrapped', () => go('wrapped'))}
+            {subButton(`읽고 싶은 책${wishes.items.length > 0 ? ` ${wishes.items.length}` : ''}`, tab === 'shelf' && shelfView === 'wish', () => openShelf('wish'))}
+          </nav>
+        )}
         {tab !== 'explore' && tab !== 'feed' && loading && <p className="muted center">책장을 불러오는 중…</p>}
         {tab === 'today' && !loading && me && <NextMeetingCard onOpen={openClub} />}
         {tab === 'today' && !loading && <InstallHint />}
@@ -222,12 +220,6 @@ function Main({ me }: { me: Me | null }) {
         )}
         {tab === 'shelf' && !loading && (
           <>
-            <div className="seg shelfview" role="group" aria-label="볼 목록">
-              <button className={shelfView === 'books' ? 'on' : ''} onClick={() => setShelfView('books')}>내 책장</button>
-              <button className={shelfView === 'wish' ? 'on' : ''} onClick={() => setShelfView('wish')}>
-                읽고 싶은 책{wishes.items.length > 0 ? ` ${wishes.items.length}` : ''}
-              </button>
-            </div>
             {shelfView === 'wish' ? (
               <WishList items={wishes.items} error={wishes.error} onFind={() => setAdding({ wish: true })} onStart={startWish} onRemove={wishes.remove} />
             ) : items.length === 0 ? (

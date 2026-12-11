@@ -1,6 +1,7 @@
 import { useBack } from '../back';
 import InstallHint from './InstallHint';
 import Privacy from './Privacy';
+import ThemeToggle from './ThemeToggle';
 import { useEffect, useState } from 'react';
 import type { Profile, ProfileInput } from '../db';
 import { squarePhoto } from '../photo';
@@ -106,7 +107,7 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
   return (
     <div className="overlay" onClick={first ? undefined : onClose}>
       <form className="dialog" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
-        <h2>{first ? '사용할 ID를 정해 주세요' : '프로필 수정'}</h2>
+        <h2>{first ? '사용할 ID를 정해 주세요' : '프로필과 설정'}</h2>
         {first && <p className="muted small">다른 사람이 나를 찾고 팔로우할 때 쓰는 ID예요. 나중에 바꿀 수 있어요.</p>}
 
         <div className="photofield">
@@ -138,6 +139,12 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
         </label>
 
         {err && <p className="warn">{err}</p>}
+        {!first && (
+          <div className="themerow">
+            <span>낮 / 밤 화면</span>
+            <ThemeToggle />
+          </div>
+        )}
         {!first && <InstallHint always />}
 
         <div className="actions">

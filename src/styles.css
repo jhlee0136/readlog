@@ -1088,11 +1088,7 @@ input[type="date"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: bor
 
 /* 좁은 PC 창: 메뉴가 늘어 제목이 접히지 않게 */
 .top h1 { white-space: nowrap; }
-@media (min-width: 701px) and (max-width: 1080px) {
-  .top { flex-wrap: wrap; row-gap: 8px; }
-  .top nav.tabs { order: 5; flex: 0 0 100%; flex-wrap: wrap; }
-  .top .addbtn { margin-left: auto; }
-}
+
 
 /* 휴대폰에서 책 등록은 화면 전체를 쓰고, 저장 버튼은 맨 아래에 */
 @media (max-width: 720px) {
@@ -1144,8 +1140,6 @@ input[type="date"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: bor
 .goalbtns { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
 
 /* 읽고 싶은 책 */
-.shelfview { display: flex; margin: 0 0 14px; }
-.shelfview button { flex: 1; }
 .wishfind { margin: 0 0 14px; }
 li.bookrow .ninfo { flex: 1; }
 li.bookrow .nthumb { background: #8883; }
@@ -1165,3 +1159,24 @@ li.bookrow .nthumb { background: #8883; }
 .cardphoto:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sharecard { overflow-y: auto; }
 .sharecard .cardview img { max-height: 44dvh; }
+
+/* 상단: 나(ID), 알림, 메시지 */
+.top .mebtn { flex: none; min-width: 0; min-height: var(--tap); gap: 10px; }
+.mename { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.top .headwrap { display: grid; place-items: center; flex: none; width: var(--tap); height: var(--tap); border-radius: 10px; }
+.top .headwrap span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.top .headwrap .tabicon { display: block; width: 24px; height: 24px; }
+.top .headwrap.on { color: var(--accent); background: #2f545c14; }
+@media (min-width: 701px) {
+  .top { gap: 24px; }
+  .top .headwrap + .headwrap { margin-left: -18px; }
+}
+@media (max-width: 700px) {
+  .top .mebtn, .top h1 { margin-right: auto; }
+  .top h1 { flex: none; }
+}
+
+/* 내 서재 안의 메뉴 */
+.subnav { display: flex; margin: 0 0 18px; }
+.subnav button { flex: 1 1 auto; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.themerow { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
