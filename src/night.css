@@ -79,6 +79,7 @@
 [data-theme='night'] .shelves .year:first-child .unit::before, [data-theme='night'] .lshelf::before {
   content: ''; position: absolute; right: 14px; bottom: calc(100% + 7px); width: 120px; height: 114px; z-index: 3;
   background: url('./lamp.svg') center bottom / contain no-repeat;
+  transform: scaleX(-1); /* 갓 손잡이가 오른쪽, 당김줄이 왼쪽 */
   pointer-events: none;
 }
 /* 갓 아래에서 퍼지는 빛. 책 위에도 얹히지만 누르기는 막지 않는다 */
