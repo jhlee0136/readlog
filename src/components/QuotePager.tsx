@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { Quote } from '../types';
 import { Toggle } from './Toggles';
 import ShareCard from './ShareCard';
-import { PUBLIC_MAX_LEN, PUBLIC_NOTICE, publicBlock } from '../quoteRules';
+import { PUBLIC_MAX_LEN, PUBLIC_NOTICE, THOUGHT_MAX_LEN, publicBlock } from '../quoteRules';
+import CharCount from './CharCount';
 
 interface Props {
   quotes: Quote[];
@@ -86,9 +87,10 @@ export default function QuotePager({ book, quotes, readOnly, onDelete, onChange,
                   onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))}
                   placeholder="이 문장을 읽고 든 생각 (선택)"
                   rows={3}
-                  maxLength={1000}
+                  maxLength={THOUGHT_MAX_LEN}
                   aria-label="내 생각"
                 />
+                {draft.note && <CharCount text={draft.note} />}
                 {tooLong && <p className="pubhint">{PUBLIC_MAX_LEN}자를 넘어서, 저장하면 나만 보기로 바뀌어요.</p>}
                 <div>
                   <input

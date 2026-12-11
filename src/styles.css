@@ -1326,3 +1326,5 @@ main > .today + .install { margin-top: 18px; }
 /* 저작권 보호 제한 */
 .picklist button:disabled { opacity: .4; }
 .tgl:disabled { opacity: .45; }
+.charcount { display: block; margin-top: 2px; text-align: right; font-size: 11.5px; color: var(--muted); }
+.charcount.full { color: #b23a48; }

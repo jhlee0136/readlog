@@ -7,7 +7,8 @@ import QuoteScanner from './QuoteScanner';
 import QuotePager from './QuotePager';
 import PeriodEdit from './PeriodEdit';
 import Progress from './Progress';
-import { PUBLIC_NOTICE, publicBlock } from '../quoteRules';
+import { PUBLIC_NOTICE, THOUGHT_MAX_LEN, publicBlock } from '../quoteRules';
+import CharCount from './CharCount';
 
 interface Props {
   reading: Reading;
@@ -257,8 +258,10 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
               onChange={(e) => setReview(e.target.value)}
               placeholder="감상을 적어 보세요"
               rows={3}
+              maxLength={THOUGHT_MAX_LEN}
               aria-label="감상"
             />
+            <CharCount text={review} />
           </div>
         )
       ) : readOnly ? (
@@ -324,16 +327,19 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                 {/* 글귀를 쓰기 시작하면 나오는 선택 항목들 */}
                 <div className="qextra">
                   {noteOpen ? (
-                    <textarea
-                      className="notein"
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder="이 문장을 읽고 든 생각 (선택)"
-                      rows={3}
-                      maxLength={1000}
-                      aria-label="내 생각"
-                      autoFocus
-                    />
+                    <>
+                      <textarea
+                        className="notein"
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder="이 문장을 읽고 든 생각 (선택)"
+                        rows={3}
+                        maxLength={THOUGHT_MAX_LEN}
+                        aria-label="내 생각"
+                        autoFocus
+                      />
+                      <CharCount text={note} />
+                    </>
                   ) : (
                     <button type="button" className="addnote" onClick={() => setNoteOpen(true)}>+ 내 생각 덧붙이기</button>
                   )}

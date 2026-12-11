@@ -5,6 +5,9 @@ import type { Quote } from './types';
 export const PUBLIC_MAX_LEN = 200;
 export const PUBLIC_MAX_PER_BOOK = 5;
 
+/** 책 감상과 문장에 덧붙이는 내 생각의 길이 */
+export const THOUGHT_MAX_LEN = 180;
+
 export const PUBLIC_NOTICE = '저작권 보호를 위해 짧게 옮기고, 내 생각도 함께 남겨 주세요.';
 
 /** 이 문장을 공개할 수 없는 이유. 공개해도 되면 ''. others: 같은 책의 다른 문장들 */
