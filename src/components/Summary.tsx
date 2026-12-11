@@ -26,7 +26,7 @@ export default function Summary({ items, onOpen }: Props) {
         {done.length > 0 && (
           <p className="sumline">
             {pages > 0 && <>{pages.toLocaleString()}쪽을 읽었고, </>}
-            글귀 {quotes}개를 남겼습니다.
+            문장 {quotes}개를 수집했습니다.
             {rated.length > 0 && <> 별점은 평균 {avg}점입니다.</>}
           </p>
         )}
@@ -43,7 +43,7 @@ export default function Summary({ items, onOpen }: Props) {
             <span className="ninfo">
               <strong>{r.title}</strong>
               <span>{r.author}</span>
-              <em>{diffDays(r.startDate, today) + 1}일째, 글귀 {r.quotes.length}개</em>
+              <em>{diffDays(r.startDate, today) + 1}일째, 수집한 문장 {r.quotes.length}개</em>
             </span>
           </button>
         ))}

@@ -66,7 +66,7 @@ export default function Today({ items, liked, likedReady, onOpen, onAdd, onShelf
       <div className="empty">
         <p>아직 기록한 문장이 없어요.</p>
         <p className="muted">
-          {noBooks ? '책을 등록하고 마음에 든 글귀를 적으면, 여기에 하루 한 문장씩 보여 드려요.' : '책장에서 책을 펼쳐 마음에 든 글귀를 적어 보세요.'}
+          {noBooks ? '책을 등록하고 마음에 든 문장을 수집하면, 여기에 하루 한 문장씩 보여 드려요.' : '책장에서 책을 펼쳐 마음에 든 문장을 수집해 보세요.'}
         </p>
         <button className="primary" onClick={noBooks ? onAdd : onShelf}>
           {noBooks ? '첫 책 등록하기' : '책장으로 가기'}
@@ -85,7 +85,7 @@ export default function Today({ items, liked, likedReady, onOpen, onAdd, onShelf
       <p className="tdate">{date}</p>
 
       <figure className="tcard" key={q.id}>
-        {q.by && <p className="tby">내가 좋아한 {q.by.name}님의 글귀</p>}
+        {q.by && <p className="tby">내가 좋아한 {q.by.name}님의 문장</p>}
         <blockquote className={long ? 'long' : ''}>
           <mark>{q.text}</mark>
         </blockquote>

@@ -233,7 +233,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
         <div className={`book ${stage} side-${side}`}>
           {/* 맨 아래: 오른쪽 페이지(글귀) */}
           <div className={`page right ${quote || note ? 'writing' : ''}`}>
-            <h3>{readOnly ? '남긴 글귀' : '기록한 글귀'}</h3>
+            <h3>{readOnly ? '수집한 문장' : '문장 수집'}</h3>
             <QuotePager
               quotes={r.quotes}
               readOnly={readOnly}
@@ -248,7 +248,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                 <textarea
                   value={quote}
                   onChange={(e) => setQuote(e.target.value)}
-                  placeholder="마음에 든 글귀를 적어 보세요"
+                  placeholder="마음에 든 문장을 적어 보세요"
                   rows={2}
                   className="ruled"
                 />
@@ -259,7 +259,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                       className="notein"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="이 글귀를 읽고 든 생각 (선택)"
+                      placeholder="이 문장을 읽고 든 생각 (선택)"
                       rows={3}
                       maxLength={1000}
                       aria-label="내 생각"
@@ -270,7 +270,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                   )}
                   {showVisibility && (
                     <div className="toggles">
-                      <Toggle label="글귀 공개" on={isPublic} onChange={setPublic} />
+                      <Toggle label="문장 공개" on={isPublic} onChange={setPublic} />
                       {note.trim() && <Toggle label="생각 공개" on={isPublic && notePublic} onChange={setNotePublic} disabled={!isPublic} />}
                     </div>
                   )}
@@ -280,7 +280,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                 </div>
                 <div className="qrow">
                   <input type="number" min={1} value={page} onChange={(e) => setPage(e.target.value)} placeholder="쪽" />
-                  <button className="iconbtn" onClick={() => fileRef.current?.click()} title="사진에서 글귀 가져오기" aria-label="사진에서 글귀 가져오기">+</button>
+                  <button className="iconbtn" onClick={() => fileRef.current?.click()} title="사진에서 문장 가져오기" aria-label="사진에서 문장 가져오기">+</button>
                   <input
                     ref={fileRef}
                     type="file"
@@ -296,7 +296,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                       }
                     }}
                   />
-                  <button className="stamp" onClick={addQuote}>글귀 저장</button>
+                  <button className="stamp" onClick={addQuote}>문장 수집</button>
                 </div>
               </div>
             )}
@@ -352,7 +352,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
       <div className="sides" role="group" aria-label="보는 쪽" onClick={(e) => e.stopPropagation()}>
         <button className={side === 'info' ? 'on' : ''} onClick={() => setSide('info')}>책 정보</button>
         <button className={side === 'quotes' ? 'on' : ''} onClick={() => setSide('quotes')}>
-          글귀{r.quotes.length > 0 ? ` ${r.quotes.length}` : ''}
+          문장 수집{r.quotes.length > 0 ? ` ${r.quotes.length}` : ''}
         </button>
       </div>
     </div>

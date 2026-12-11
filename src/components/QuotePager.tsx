@@ -60,7 +60,7 @@ export default function QuotePager({ quotes, readOnly, onDelete, onChange, share
         }}
       >
         {!q ? (
-          <p className="muted">아직 남긴 글귀가 없습니다.</p>
+          <p className="muted">아직 수집한 문장이 없습니다.</p>
         ) : (
           <article key={q.id} className={`qleaf ${dir}`}>
             <blockquote>{q.text}</blockquote>
@@ -70,7 +70,7 @@ export default function QuotePager({ quotes, readOnly, onDelete, onChange, share
                   className="notein"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="이 글귀를 읽고 든 생각"
+                  placeholder="이 문장을 읽고 든 생각"
                   rows={4}
                   maxLength={1000}
                   aria-label="내 생각"
@@ -106,7 +106,7 @@ export default function QuotePager({ quotes, readOnly, onDelete, onChange, share
                   >
                     {q.note ? '생각 고치기' : '생각 적기'}
                   </button>
-                  <button className="link" onClick={() => confirm('이 글귀를 삭제할까요?') && onDelete(q.id)}>
+                  <button className="link" onClick={() => confirm('이 문장을 삭제할까요?') && onDelete(q.id)}>
                     삭제
                   </button>
                 </span>
@@ -114,7 +114,7 @@ export default function QuotePager({ quotes, readOnly, onDelete, onChange, share
             </div>
             {!readOnly && shareable && (
               <div className="toggles">
-                <Toggle label="글귀 공개" on={!!q.isPublic} onChange={(v) => onChange({ ...q, isPublic: v, notePublic: v && q.notePublic })} />
+                <Toggle label="문장 공개" on={!!q.isPublic} onChange={(v) => onChange({ ...q, isPublic: v, notePublic: v && q.notePublic })} />
                 {q.note && (
                   <Toggle label="생각 공개" on={!!q.isPublic && !!q.notePublic} onChange={(v) => onChange({ ...q, notePublic: v })} disabled={!q.isPublic} />
                 )}
@@ -126,9 +126,9 @@ export default function QuotePager({ quotes, readOnly, onDelete, onChange, share
       </div>
       {quotes.length > 1 && (
         <div className="turner">
-          <button onClick={() => go(i - 1)} disabled={i === 0} aria-label="이전 글귀">‹</button>
+          <button onClick={() => go(i - 1)} disabled={i === 0} aria-label="이전 문장">‹</button>
           <span aria-live="polite">{i + 1} / {quotes.length}</span>
-          <button onClick={() => go(i + 1)} disabled={i === quotes.length - 1} aria-label="다음 글귀">›</button>
+          <button onClick={() => go(i + 1)} disabled={i === quotes.length - 1} aria-label="다음 문장">›</button>
         </div>
       )}
     </>

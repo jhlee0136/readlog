@@ -39,7 +39,7 @@ export type PostKind = 'topic' | 'question' | 'feeling';
 export const KINDS: { value: PostKind; label: string; hint: string }[] = [
   { value: 'topic', label: '발제', hint: '함께 이야기할 주제를 던져 보세요' },
   { value: 'question', label: '질문', hint: '읽다가 궁금했던 것을 물어보세요' },
-  { value: 'feeling', label: '느낌', hint: '인상 깊은 글귀나 느낌을 나눠 보세요' },
+  { value: 'feeling', label: '느낌', hint: '인상 깊은 문장이나 느낌을 나눠 보세요' },
 ];
 
 export interface Post {

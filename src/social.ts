@@ -95,7 +95,7 @@ export function usePublicQuotes(me: Me | null, active: boolean, myName: Owner) {
       setError('');
     } catch (e) {
       console.error(e);
-      setError('글귀를 불러오지 못했어요.');
+      setError('문장을 불러오지 못했어요.');
     } finally {
       setLoading(false);
     }

@@ -145,7 +145,7 @@ function slides(s: YearStats, social: SocialStats | null | undefined, copy: () =
       key: 'quote', bg: '#f3f0ea', ink: '#26292b',
       node: (
         <>
-          <p className="s-eyebrow">남긴 글귀 {s.quoteCount}개 중에서</p>
+          <p className="s-eyebrow">수집한 문장 {s.quoteCount}개 중에서</p>
           <blockquote className="s-quote">{s.featured.text}</blockquote>
           <p className="s-sub">— {s.featured.title}{s.featured.page ? `, p.${s.featured.page}` : ''}</p>
         </>
@@ -179,7 +179,7 @@ function slides(s: YearStats, social: SocialStats | null | undefined, copy: () =
           <li><b>{s.count}</b> 권</li>
           {s.pages > 0 && <li><b>{s.pages.toLocaleString()}</b> 쪽</li>}
           {s.kdc[0] && <li><b>{s.kdc[0].name}</b> 분야</li>}
-          {s.quoteCount > 0 && <li><b>{s.quoteCount}</b> 개의 글귀</li>}
+          {s.quoteCount > 0 && <li><b>{s.quoteCount}</b> 개의 수집한 문장</li>}
         </ul>
         <div className="s-actions">
           <button className="s-btn" onClick={copy}>{copied ? '복사했어요' : '요약 문구 복사'}</button>

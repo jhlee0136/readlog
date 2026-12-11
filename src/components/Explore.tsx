@@ -80,7 +80,7 @@ export default function Explore({ readers, following, loading, error, onToggleFo
           <div className="rtext">
             <h2>{reader.name}의 책장 <small>@{reader.handle}</small></h2>
             {reader.bio && <p>{reader.bio}</p>}
-            <p className="muted small">공개한 책 {reader.items.length}권, 다 읽은 책 {done}권, 글귀 {quotes}개</p>
+            <p className="muted small">공개한 책 {reader.items.length}권, 다 읽은 책 {done}권, 수집한 문장 {quotes}개</p>
           </div>
           <div className="rbtns">
             <button className={isF ? 'ghost' : 'primary'} onClick={() => onToggleFollow(reader.id)}>
@@ -109,7 +109,7 @@ export default function Explore({ readers, following, loading, error, onToggleFo
 
   const sections = (
     <div className="sections" role="group" aria-label="둘러보기 종류">
-      <button aria-pressed={section === 'quotes'} onClick={() => setSection('quotes')}>글귀</button>
+      <button aria-pressed={section === 'quotes'} onClick={() => setSection('quotes')}>문장 수집</button>
       <button aria-pressed={section === 'clubs'} onClick={() => setSection('clubs')}>함께 읽기</button>
     </div>
   );
@@ -161,8 +161,8 @@ export default function Explore({ readers, following, loading, error, onToggleFo
           {quotes.loading && quotes.items.length === 0 && <p className="muted">불러오는 중…</p>}
           {!quotes.loading && !quotes.error && feed.length === 0 && (
             <div className="empty slim">
-              <p>{only ? '팔로우한 사람이 공개한 글귀가 아직 없어요.' : '아직 공개된 글귀가 없어요.'}</p>
-              <p className="muted small">책의 공개 범위를 "전체 공개"로 바꾸면 그 책의 글귀가 여기에 보여요.</p>
+              <p>{only ? '팔로우한 사람이 공개한 문장이 아직 없어요.' : '아직 공개된 문장이 없어요.'}</p>
+              <p className="muted small">책의 공개 범위를 "전체 공개"로 바꾸면 그 책에서 공개한 문장이 여기에 보여요.</p>
             </div>
           )}
           {feed.map((x) => (

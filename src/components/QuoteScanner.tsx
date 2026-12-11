@@ -171,7 +171,7 @@ export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
       const { data } = await worker.recognize(clean);
       await worker.terminate();
       const cleaned = data.text.replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
-      if (!cleaned) setErr('글자를 찾지 못했어요. 글귀 부분만 더 가깝고 또렷하게 선택해 보세요.');
+      if (!cleaned) setErr('글자를 찾지 못했어요. 문장 부분만 더 가깝고 또렷하게 선택해 보세요.');
       setText(cleaned);
     } catch (e) {
       console.error(e);
@@ -185,8 +185,8 @@ export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
   return createPortal(
     // 책 펼침 화면의 클릭/키 이벤트와 섞이지 않도록 포털 + 전파 차단
     <div className="overlay scanner-ov" onClick={(e) => e.stopPropagation()}>
-      <div className="dialog scanner" role="dialog" aria-label="사진에서 글귀 가져오기">
-        <h2>사진에서 글귀 가져오기</h2>
+      <div className="dialog scanner" role="dialog" aria-label="사진에서 문장 가져오기">
+        <h2>사진에서 문장 가져오기</h2>
 
         <label className="filebtn">
           <input
@@ -208,7 +208,7 @@ export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
               <div className="sel" style={{ left: rect.x + (canvasRef.current?.offsetLeft ?? 0), top: rect.y, width: rect.w, height: rect.h }} />
             )}
           </div>
-          <p className="muted small">글귀가 있는 부분을 드래그해서 선택하세요. 선택하지 않으면 사진 전체를 읽어요.</p>
+          <p className="muted small">문장이 있는 부분을 드래그해서 선택하세요. 선택하지 않으면 사진 전체를 읽어요.</p>
           <button className="primary" onClick={read} disabled={busy}>{busy ? '읽는 중…' : '선택한 부분 읽기'}</button>
         </div>
 
@@ -224,14 +224,14 @@ export default function QuoteScanner({ initialFile, onUse, onClose }: Props) {
 
         {text && (
           <label>
-            읽은 글귀 (잘못 읽힌 글자는 고쳐 주세요)
+            읽은 문장 (잘못 읽힌 글자는 고쳐 주세요)
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} />
           </label>
         )}
 
         <div className="actions">
           <button className="link" onClick={onClose}>닫기</button>
-          <button className="primary" disabled={!text.trim() || busy} onClick={() => onUse(text.trim())}>이 글귀 사용</button>
+          <button className="primary" disabled={!text.trim() || busy} onClick={() => onUse(text.trim())}>이 문장 사용</button>
         </div>
       </div>
     </div>,
