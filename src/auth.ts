@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { disablePush } from './push';
 
 export interface Me {
   id: string;
@@ -52,5 +53,7 @@ export async function signInWithGoogle(chooseAccount = false) {
 }
 
 export async function signOut() {
+  // 로그아웃한 기기에는 내 알림이 가지 않게
+  await disablePush().catch(console.error);
   await supabase?.auth.signOut();
 }

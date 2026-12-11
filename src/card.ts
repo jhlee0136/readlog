@@ -24,6 +24,14 @@ const H = 1920;
 const PAD = 110;
 const SERIF = '"Noto Serif KR", serif';
 
+/** 긴 글을 문장 단위로 나눈다 (카드에 넣을 부분을 고를 때) */
+export const sentences = (text: string) =>
+  (text.match(/.+?(?:[.!?…。]+["'”’)\]]*(?=\s|$)|$)/gm) ?? []).map((s) => s.trim()).filter(Boolean);
+
+/** 고른 문장을 잇는다. 건너뛴 곳은 …로 표시 */
+export const joinPicked = (all: string[], picked: number[]) =>
+  [...picked].sort((a, b) => a - b).map((n, i, list) => (i > 0 && n !== list[i - 1] + 1 ? `… ${all[n]}` : all[n])).join(' ');
+
 /** 폭에 맞게 줄을 나눈다. 되도록 띄어쓰기에서 끊고, 한 낱말이 너무 길면 글자에서 끊는다 */
 function wrap(ctx: CanvasRenderingContext2D, text: string, max: number) {
   const lines: string[] = [];

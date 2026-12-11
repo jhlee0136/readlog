@@ -6,6 +6,7 @@ import { Toggle, VisibilityPick } from './Toggles';
 import QuoteScanner from './QuoteScanner';
 import QuotePager from './QuotePager';
 import PeriodEdit from './PeriodEdit';
+import Progress from './Progress';
 
 interface Props {
   reading: Reading;
@@ -163,6 +164,34 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
             <dd>{r.pages}쪽</dd>
           </div>
         ) : null}
+        {!done && (!readOnly || r.currentPage) && (
+          <div>
+            <dt>읽은 쪽</dt>
+            <dd>
+              {readOnly ? (
+                `${r.currentPage}쪽`
+              ) : (
+                <label className="pagenow">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={r.pages ?? undefined}
+                    value={r.currentPage ?? ''}
+                    placeholder="0"
+                    aria-label="지금까지 읽은 쪽"
+                    onChange={(e) => {
+                      const n = Math.floor(Number(e.target.value));
+                      onUpdate({ currentPage: n >= 1 ? Math.min(n, r.pages || 100000) : undefined });
+                    }}
+                  />
+                  쪽까지
+                </label>
+              )}
+            </dd>
+          </div>
+        )}
+        {!done && <Progress current={r.currentPage} total={r.pages} />}
         <div>
           <dt>분류</dt>
           <dd>

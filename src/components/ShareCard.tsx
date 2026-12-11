@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBack } from '../back';
-import { CARD_STYLES, drawCard, type CardLine, type CardStyle } from '../card';
+import { CARD_STYLES, drawCard, joinPicked, sentences, type CardLine, type CardStyle } from '../card';
 
 export default function ShareCard({ line, onClose }: { line: CardLine; onClose: () => void }) {
   useBack(true, onClose);
+  // 긴 글은 글씨가 작아지므로, 카드에 넣을 문장만 고를 수 있게 한다
+  const parts = sentences(line.text);
+  const long = line.text.length > 120 && parts.length > 1;
+  const [picked, setPicked] = useState<number[]>([]); // 비어 있으면 전체
+  const [picking, setPicking] = useState(false);
+  const text = picked.length ? joinPicked(parts, picked) : line.text;
+  const toggle = (n: number) => setPicked((p) => (p.includes(n) ? p.filter((x) => x !== n) : [...p, n]));
   const [style, setStyle] = useState<CardStyle>(CARD_STYLES[0]);
   // 공유 창은 누른 즉시 열어야 해서(아이폰) 그림을 미리 만들어 둔다
   const [card, setCard] = useState<{ file: File; url: string } | null>(null);
@@ -33,7 +40,7 @@ export default function ShareCard({ line, onClose }: { line: CardLine; onClose: 
     let live = true;
     let url = '';
     setCard(null);
-    drawCard(line, style, photo)
+    drawCard({ ...line, text }, style, photo)
       .then((blob) => {
         if (!live) return;
         url = URL.createObjectURL(blob);
@@ -44,7 +51,7 @@ export default function ShareCard({ line, onClose }: { line: CardLine; onClose: 
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [line.text, line.title, line.author, line.page, style, photo]);
+  }, [text, line.title, line.author, line.page, style, photo]);
 
   const canShare = !!card && !!navigator.canShare?.({ files: [card.file] });
   const share = async () => {
@@ -60,10 +67,30 @@ export default function ShareCard({ line, onClose }: { line: CardLine; onClose: 
   return createPortal(
     <div className="overlay" onClick={(e) => { stop(e); onClose(); }} onTouchStart={stop} onTouchEnd={stop}>
       <div className="dialog sharecard" onClick={stop} role="dialog" aria-label="문장 카드">
-        <h2>문장 카드</h2>
+        <h2>{picking ? '넣을 문장 고르기' : '문장 카드'}</h2>
+        {picking ? (
+          <>
+            <div className="picklist">
+              {parts.map((s, n) => (
+                <button key={n} type="button" aria-pressed={picked.includes(n)} onClick={() => toggle(n)}>{s}</button>
+              ))}
+            </div>
+            <p className="muted small">{picked.length ? `${picked.length}문장, ${text.length}자` : '고르지 않으면 전체를 넣어요.'}</p>
+            <div className="actions">
+              <button type="button" className="link" onClick={() => setPicked([])}>모두 해제</button>
+              <button type="button" className="primary" onClick={() => setPicking(false)}>카드에 넣기</button>
+            </div>
+          </>
+        ) : (
+          <>
         <div className="cardview">
           {card ? <img src={card.url} alt={`${line.title}의 문장 카드`} /> : <p className="muted">만드는 중…</p>}
         </div>
+        {long && (
+          <button type="button" className="ghost pickbtn" onClick={() => setPicking(true)}>
+            {picked.length ? `${picked.length}문장을 넣었어요. 다시 고르기` : '글이 길어요. 넣을 문장 고르기'}
+          </button>
+        )}
         <div className="seg" role="group" aria-label="카드 배경">
           {CARD_STYLES.map((s) => (
             <button key={s.id} type="button" className={!photo && style.id === s.id ? 'on' : ''} onClick={() => { setStyle(s); setPhoto(undefined); }}>{s.label}</button>
@@ -79,6 +106,8 @@ export default function ShareCard({ line, onClose }: { line: CardLine; onClose: 
           {card && <a className={canShare ? 'link' : 'primary'} href={card.url} download="sentence.png">이미지 저장</a>}
           {canShare && <button type="button" className="primary" onClick={share}>공유하기</button>}
         </div>
+          </>
+        )}
       </div>
     </div>,
     document.body,

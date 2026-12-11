@@ -5,6 +5,7 @@ import { VisibilityPick } from './Toggles';
 import { KDC_CLASSES, lookupIsbn, todayStr, uid, type BookHit } from '../lib';
 import { BookHits, useBookSearch } from './BookSearch';
 import type { Wish } from '../wishes';
+import BarcodeScanner from './BarcodeScanner';
 
 interface Props {
   initialStart?: string;
@@ -31,6 +32,7 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
   const [kdc, setKdc] = useState('');
   const [visibility, setVisibility] = useState<Visibility>('private');
   const [coverOk, setCoverOk] = useState(true);
+  const [scanning, setScanning] = useState(false);
 
   // 숫자(와 -)로만 된 10·13자리는 ISBN, 나머지는 검색어로 본다
   const digits = /^[\d\s-]+x?$/i.test(query.trim()) ? query.replace(/[^0-9X]/gi, '') : '';
@@ -111,6 +113,10 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
         <h2>{wishing ? '읽고 싶은 책 담기' : '책 등록'}</h2>
 
         <div className="findbook">
+          <button type="button" className="ghost scanbtn" onClick={() => setScanning(true)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h4M17 4h4v3M21 17v3h-4M7 20H3v-3M7 8v8M10.5 8v8M13.5 8v8M17 8v8" /></svg>
+            바코드로 찾기
+          </button>
           <div className="inline">
             <input
               autoFocus
@@ -132,6 +138,19 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
             </button>
           </div>
         </div>
+
+        {scanning && (
+          <BarcodeScanner
+            onClose={() => setScanning(false)}
+            onFound={(code) => {
+              setScanning(false);
+              search.clear();
+              setPicked('');
+              setQuery(code);
+              fill(code);
+            }}
+          />
+        )}
 
         {search.hits?.length === 0 && !search.more && <p className="warn">검색 결과가 없어요. 검색어를 줄여서 다시 찾아 보세요.</p>}
         <BookHits search={search} onChoose={choose} />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { notiText, type Noti, type useNotifications } from '../notifications';
 import { Avatar, ago } from './people';
+import PushSetting from './PushSetting';
 
 interface Props {
   noti: ReturnType<typeof useNotifications>;
@@ -28,6 +29,7 @@ export default function Notifications({ noti, onOpen }: Props) {
   return (
     <div className="notis">
       <h2 className="exh">알림</h2>
+      <PushSetting />
       {error && <p className="warn" role="alert">{error}</p>}
       {!ready && <p className="muted">불러오는 중…</p>}
       {ready && !error && items.length === 0 && (

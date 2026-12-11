@@ -1,14 +1,17 @@
+import type { ReactNode } from 'react';
 import type { Reading } from '../types';
 import { diffDays, isDone, spineStyle, todayStr } from '../lib';
 import ReadingGoal from './ReadingGoal';
+import Progress from './Progress';
 
 interface Props {
   items: Reading[];
   onOpen: (id: string) => void;
   uid: string | null;
+  searchButton: ReactNode;
 }
 
-export default function Summary({ items, onOpen, uid }: Props) {
+export default function Summary({ items, onOpen, uid, searchButton }: Props) {
   const today = todayStr();
   const year = today.slice(0, 4);
 
@@ -34,11 +37,10 @@ export default function Summary({ items, onOpen, uid }: Props) {
         )}
       </div>
 
-      <ReadingGoal uid={uid} year={year} done={done.length} />
+      <ReadingGoal uid={uid} year={year} done={done.length} extra={searchButton} />
 
       {reading.length > 0 && (
         <div className="nowreading">
-          <h3 className="nowh">지금 읽는 중</h3>
           {reading.slice(0, 2).map((r) => (
             <button key={r.id} className="nowcard" onClick={() => onOpen(r.id)}>
               <span className="nthumb" style={{ background: spineStyle(r).color }}>
@@ -47,7 +49,8 @@ export default function Summary({ items, onOpen, uid }: Props) {
               <span className="ninfo">
                 <strong>{r.title}</strong>
                 <span>{r.author}</span>
-                <em>{diffDays(r.startDate, today) + 1}일째, 수집한 문장 {r.quotes.length}개</em>
+                <em>읽는 중 {diffDays(r.startDate, today) + 1}일째, 문장 {r.quotes.length}개</em>
+                <Progress current={r.currentPage} total={r.pages} />
               </span>
             </button>
           ))}

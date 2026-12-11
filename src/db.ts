@@ -50,6 +50,7 @@ function toReading(row: Row): Reading {
     kdc: row.kdc ?? undefined,
     startDate: row.start_date ?? '',
     endDate: row.end_date ?? undefined,
+    currentPage: row.current_page ?? undefined,
     rating: row.rating ? Number(row.rating) : undefined,
     review: row.review ?? undefined,
     visibility: row.visibility,
@@ -93,6 +94,7 @@ export async function insertReading(uid: string, r: Reading) {
 const COLS: Record<string, string> = {
   startDate: 'start_date',
   endDate: 'end_date',
+  currentPage: 'current_page',
   rating: 'rating',
   review: 'review',
   kdc: 'kdc',

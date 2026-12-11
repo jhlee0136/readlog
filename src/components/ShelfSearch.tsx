@@ -5,7 +5,7 @@ import { spineStyle } from '../lib';
 interface Props {
   items: Reading[];
   onOpen: (id: string) => void;
-  children: ReactNode; // 검색하지 않을 때 보여 줄 책장
+  children: (searchButton: ReactNode) => ReactNode; // 검색하지 않을 때 보여 줄 책장. 찾기 버튼을 원하는 곳에 둔다
 }
 
 // 띄어쓰기와 대소문자는 무시하고 찾는다
@@ -31,13 +31,32 @@ function find(items: Reading[], q: string) {
 }
 
 export default function ShelfSearch({ items, onOpen, children }: Props) {
+  const [open, setOpen] = useState(false); // 평소에는 검색 칸을 접어 두어 책장이 위로 오게 한다
   const [q, setQ] = useState('');
-  const results = q.trim() ? find(items, q) : null;
+  const results = open && q.trim() ? find(items, q) : null;
+  const close = () => {
+    setOpen(false);
+    setQ('');
+  };
+
+  if (!open) {
+    return (
+      <>
+        {children(
+          <button type="button" className="ghost searchopen" onClick={() => setOpen(true)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+            책 찾기
+          </button>,
+        )}
+      </>
+    );
+  }
 
   return (
     <>
       <div className="shelfsearch">
         <input
+          autoFocus
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -46,11 +65,11 @@ export default function ShelfSearch({ items, onOpen, children }: Props) {
           enterKeyHint="search"
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
-        {q && <button className="link" onClick={() => setQ('')}>지우기</button>}
+        <button type="button" className="link" onClick={close}>닫기</button>
       </div>
 
       {!results ? (
-        children
+        <p className="muted center small">제목, 작가, 적어 둔 문장으로 찾을 수 있어요.</p>
       ) : results.length === 0 ? (
         <p className="muted center">‘{q.trim()}’이(가) 들어 있는 책이나 문장이 없어요.</p>
       ) : (

@@ -201,7 +201,6 @@ function Main({ me }: { me: Me | null }) {
         )}
         {tab !== 'explore' && tab !== 'feed' && loading && <p className="muted center">책장을 불러오는 중…</p>}
         {tab === 'today' && !loading && me && <NextMeetingCard onOpen={openClub} />}
-        {tab === 'today' && !loading && <InstallHint />}
         {tab === 'noti' && me && <Notifications noti={noti} onOpen={openNoti} />}
         {tab === 'today' && !loading && (
           <Today
@@ -218,6 +217,8 @@ function Main({ me }: { me: Me | null }) {
             }}
           />
         )}
+        {/* 설치 안내는 오늘의 문장보다 아래에 */}
+        {tab === 'today' && !loading && <InstallHint />}
         {tab === 'shelf' && !loading && (
           <>
             {shelfView === 'wish' ? (
@@ -226,8 +227,12 @@ function Main({ me }: { me: Me | null }) {
               <Shelf items={items} onOpen={openMine} onAdd={() => setAdding({})} />
             ) : (
               <ShelfSearch items={items} onOpen={openMine}>
-                <Summary items={items} onOpen={openMine} uid={me?.id ?? null} />
-                <Shelf items={items} onOpen={openMine} onAdd={() => setAdding({})} />
+                {(searchButton) => (
+                  <>
+                    <Summary items={items} onOpen={openMine} uid={me?.id ?? null} searchButton={searchButton} />
+                    <Shelf items={items} onOpen={openMine} onAdd={() => setAdding({})} />
+                  </>
+                )}
               </ShelfSearch>
             )}
           </>

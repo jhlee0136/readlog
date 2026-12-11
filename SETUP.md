@@ -25,5 +25,11 @@
 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `KAKAO_REST_KEY`, `NL_CERT_KEY`
 (`VITE_` 값은 빌드 때 들어가므로 바꾸면 다시 배포해야 합니다.)
 
+## 휴대폰 푸시 알림
+1. Supabase SQL Editor 에서 `supabase/migration_015.sql` 을 실행한다.
+2. Netlify 환경변수에 `VAPID_PRIVATE_KEY`, `PUSH_SECRET` 을 넣고 다시 배포한다.
+3. SQL Editor 에서 `public.push_config` 에 함수 주소(`https://<사이트>/.netlify/functions/push`)와 `PUSH_SECRET` 값을 넣는다.
+- 값은 내 컴퓨터의 `push-keys.local.txt` 에 있다 (git 에 올라가지 않는다). 키를 새로 만들면 `src/push.ts` 와 `netlify/functions/push.mjs` 의 공개 키도 함께 바꾼다.
+
 ## 확인
 로컬에서 `npm run dev` → "Google로 계속하기" → 로그인 후 책장 화면으로 돌아오면 성공입니다.

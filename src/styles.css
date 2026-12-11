@@ -1237,3 +1237,57 @@ li.bookrow .nthumb { background: #8883; }
   .dialog.sharecard .cardview img { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; }
   .dialog.sharecard .actions { margin-top: 0; }
 }
+
+/* 책장 화면: 요약을 낮게 만들어 선반이 첫 화면에 보이게 한다 */
+.goaltools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.goal > .goaltools { margin-top: 10px; }
+.goaltools .ghost { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
+.searchopen { display: inline-flex; align-items: center; gap: 6px; }
+.searchopen svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+@media (max-width: 700px) {
+  .sections.subnav { margin-bottom: 14px; }
+  .summary { gap: 10px; margin-bottom: 8px; padding-bottom: 12px; }
+  .summary .hello h2 { font-size: 21px; margin-bottom: 2px; }
+  .summary .sumline { font-size: 13px; line-height: 1.6; }
+  .summary .nowcard { padding: 8px 10px; margin-bottom: 6px; align-items: center; }
+  .summary .nthumb { width: 36px; height: 50px; }
+  .summary .ninfo { gap: 1px; }
+  .summary .ninfo em { margin-top: 0; }
+  .sections.shelfseg { margin-bottom: 14px; }
+}
+
+/* 문장 카드에 넣을 문장 고르기 */
+.picklist { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.picklist button { flex: none; text-align: left; padding: 10px 12px; font-family: var(--serif); font-size: 14.5px; line-height: 1.7; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 8px; white-space: normal; }
+.picklist button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: #8881; }
+.dialog.sharecard .pickbtn { min-height: 38px; font-size: 13.5px; }
+@media (max-width: 700px) {
+  .dialog.sharecard .picklist { flex: 1 1 0; min-height: 0; max-height: none; }
+}
+
+/* 바코드로 책 찾기 */
+.scanbtn { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: var(--tap); }
+.scanbtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.camera { position: relative; aspect-ratio: 4 / 3; background: #000; border-radius: 10px; overflow: hidden; }
+.camera video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.camera i { position: absolute; left: 12%; right: 12%; top: 32%; bottom: 32%; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 0 0 999px #0006; }
+.scanner .actions { justify-content: space-between; align-items: center; }
+.scanner .filebtn { position: relative; display: inline-flex; flex-direction: row; align-items: center; min-height: var(--tap); padding: 0 16px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.scanner .filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* 읽은 쪽수와 진행 막대 */
+.facts .pagenow { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font: inherit; color: inherit; }
+.facts .pagenow input { width: 78px; min-height: 34px; padding: 0 8px; font-size: 16px; text-align: right; }
+.progress { display: flex; align-items: center; gap: 8px; }
+.progress .goalbar { flex: 1; height: 6px; }
+.progress small { flex: none; font-size: 12px; color: var(--muted); }
+.facts > .progress { display: flex; padding: 8px 0; }
+.ninfo .progress { margin-top: 4px; }
+.ninfo .progress small { font-size: 11.5px; }
+
+/* 휴대폰 알림 켜기 */
+.pushrow { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; font-size: 14px; }
+.pushrow .warn { flex-basis: 100%; margin: 0; }
+.notis .pushrow { margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.progress .goalbar { min-width: 120px; }
+main > .today + .install { margin-top: 18px; }

@@ -1,6 +1,7 @@
 import { useBack } from '../back';
 import InstallHint from './InstallHint';
 import Privacy from './Privacy';
+import PushSetting from './PushSetting';
 import ThemeToggle from './ThemeToggle';
 import { useEffect, useState } from 'react';
 import type { Profile, ProfileInput } from '../db';
@@ -145,6 +146,7 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
             <ThemeToggle />
           </div>
         )}
+        {!first && <PushSetting />}
         {!first && <InstallHint always />}
 
         <div className="actions">

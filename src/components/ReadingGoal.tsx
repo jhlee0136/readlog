@@ -1,19 +1,20 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useGoal } from '../goals';
 
 interface Props {
   uid: string | null;
   year: string;
   done: number; // 올해 다 읽은 권수
+  extra: ReactNode; // 같은 줄에 둘 버튼
 }
 
-export default function ReadingGoal({ uid, year, done }: Props) {
+export default function ReadingGoal({ uid, year, done, extra }: Props) {
   const { ready, goal, save } = useGoal(uid, year);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [err, setErr] = useState('');
 
-  if (!ready) return null;
+  if (!ready) return <div className="goal goaltools">{extra}</div>;
 
   const start = () => {
     setDraft(goal ? String(goal) : '12');
@@ -54,8 +55,9 @@ export default function ReadingGoal({ uid, year, done }: Props) {
 
   if (!goal) {
     return (
-      <div className="goal">
+      <div className="goal goaltools">
         <button className="ghost goalset" onClick={start}>올해 읽기 목표 정하기</button>
+        {extra}
       </div>
     );
   }
@@ -64,13 +66,13 @@ export default function ReadingGoal({ uid, year, done }: Props) {
   return (
     <div className="goal">
       <p className="goalline">
-        <span>올해 목표 {goal}권 중 <b>{done}권</b></span>
+        <span>{left > 0 ? <>올해 목표 {goal}권 중 <b>{done}권</b></> : <>올해 목표 {goal}권을 이뤘어요!</>}</span>
         <button className="link" onClick={start}>목표 바꾸기</button>
       </p>
       <div className="goalbar" role="progressbar" aria-label="읽기 목표" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(done, goal)}>
         <i style={{ width: `${Math.min(100, (done / goal) * 100)}%` }} />
       </div>
-      <p className="muted small">{left > 0 ? `${left}권 남았어요.` : '올해 목표를 이뤘어요!'}</p>
+      <div className="goaltools">{extra}</div>
     </div>
   );
 }
