@@ -5,6 +5,8 @@ import { Avatar, ago } from './people';
 import ClubThread from './ClubThread';
 import ClubShelf, { saveToShelf, type MyShelf } from './ClubShelf';
 import QuoteScanner from './QuoteScanner';
+import ClubMeetings from './ClubMeetings';
+import { nextMeeting, useMeetings, when } from '../meetings';
 import { Toggle } from './Toggles';
 
 interface Props {
@@ -71,7 +73,8 @@ function PostCard({ p, myId, isHost, isMember, onReply, onDeleteReply, onDelete 
 export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPrivate, onDelete }: Props) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [error, setError] = useState('');
-  const [kind, setKind] = useState<PostKind>('topic'); // 지금 보는 페이지
+  const [tab, setTab] = useState<PostKind | 'meet'>('topic'); // 지금 보는 페이지
+  const kind: PostKind = tab === 'meet' ? 'topic' : tab;
   const [page, setPage] = useState('');
   const [scanning, setScanning] = useState(false);
   const [saved, setSaved] = useState('');
@@ -82,6 +85,9 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
   const isMember = club.members.includes(myId);
   const period = periodOf(club);
   const locked = club.isPrivate && !isMember;
+  const meetings = useMeetings(club.id, isMember);
+  const next = nextMeeting(meetings.items ?? []);
+  const showMeet = tab === 'meet' && isMember;
   const [password, setPassword] = useState('');
   const [joinMsg, setJoinMsg] = useState('');
   const [joining, setJoining] = useState(false);
@@ -183,6 +189,11 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
           <p className="muted small">
             {club.isPrivate && '비공개, '}{isHost ? '내가' : `${club.host.name}님이`} 만든 모임, {club.members.length}명 참여{period && `, ${period}`}
           </p>
+          {next && (
+            <button className="nextmeet" onClick={() => setTab('meet')}>
+              다음 모임은 {when(next.confirmed!.at)} 입니다.<span>({next.confirmed!.voters.length}명 참여)</span>
+            </button>
+          )}
         </div>
       </header>
       {club.intro && <p className="roomintro">{club.intro}</p>}
@@ -229,9 +240,9 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
             return (
               <button
                 key={k.value}
-                aria-pressed={kind === k.value}
+                aria-pressed={tab === k.value}
                 onClick={() => {
-                  setKind(k.value);
+                  setTab(k.value);
                   setBody('');
                   setPage('');
                   setSpoiler(false);
@@ -242,10 +253,13 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
               </button>
             );
           })}
+          {isMember && <button aria-pressed={showMeet} onClick={() => setTab('meet')}>약속</button>}
         </div>
       )}
 
-      {isMember ? (
+      {showMeet && <ClubMeetings clubId={club.id} myId={myId} isHost={isHost} meetings={meetings} />}
+
+      {showMeet ? null : isMember ? (
         <form
           className="compose"
           onSubmit={(e) => {
@@ -279,14 +293,14 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
         !locked && <p className="muted small">모임에 참여하면 글과 댓글을 쓸 수 있어요.</p>
       )}
 
-      {!locked && posts === null && <p className="muted">불러오는 중…</p>}
-      {!locked && shown?.length === 0 && !error && (
+      {!locked && !showMeet && posts === null && <p className="muted">불러오는 중…</p>}
+      {!locked && !showMeet && shown?.length === 0 && !error && (
         <div className="empty slim">
           <p>{kind === 'quote' ? '아직 수집한 문장이 없어요.' : `아직 올라온 ${current.label} 글이 없어요.`}</p>
           <p className="muted small">{current.hint}.</p>
         </div>
       )}
-      {!locked && shown?.map((p) => (
+      {!locked && !showMeet && shown?.map((p) => (
         <PostCard
           key={p.id}
           p={p}
