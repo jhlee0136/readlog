@@ -1309,3 +1309,9 @@ main > .today + .install { margin-top: 18px; }
   .dialog.followlist { height: 100vh; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; overflow: hidden; padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   .dialog.followlist ul { flex: 1; min-height: 0; max-height: none; }
 }
+
+/* 끌어내려 닫는 창: 위에 손잡이를 보여 준다 */
+@media (max-width: 700px) {
+  .dialog.swipeable { overscroll-behavior: contain; padding-top: 10px; }
+  .dialog.swipeable::before { content: ''; flex: none; align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--muted); opacity: .45; }
+}
