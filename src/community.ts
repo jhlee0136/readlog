@@ -57,5 +57,5 @@ export function useExplore(me: Me | null, active: boolean) {
 
   const search = useCallback((q: string): Promise<Owner[]> => (me ? searchProfiles(q, me.id) : Promise.resolve([])), [me]);
 
-  return { readers, following, loading, error, toggleFollow, search };
+  return { readers, following, loading, error, toggleFollow, search, reload: load };
 }

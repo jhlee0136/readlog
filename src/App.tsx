@@ -27,6 +27,7 @@ import Explore from './components/Explore';
 import Feed from './components/Feed';
 import Messages from './components/Messages';
 import ProfileDialog from './components/ProfileDialog';
+import FollowList, { type FollowKind } from './components/FollowList';
 import Wrapped, { type SocialStats } from './components/Wrapped';
 import BookViewer from './components/BookViewer';
 import AddBookDialog from './components/AddBookDialog';
@@ -73,6 +74,7 @@ function Main({ me }: { me: Me | null }) {
   const liked = useLikedQuotes(me, tab === 'today');
   const [chatWith, setChatWith] = useState<Owner | null>(null);
   const [editing, setEditing] = useState(false);
+  const [followList, setFollowList] = useState<FollowKind | null>(null);
   const [skipped, setSkipped] = useState(false);
   // 처음 로그인하면 ID 정하기 (나중에 가능)
   const needId = loaded && !!profile && !profile.handleSet && !skipped;
@@ -271,6 +273,7 @@ function Main({ me }: { me: Me | null }) {
             myId={me?.id ?? ''}
             onMyShelf={() => go('shelf')}
             onOpenMine={openMine}
+            onFollowList={setFollowList}
             shelf={{ items, loading, add, update, open: openMine }}
             invite={invite}
             onInviteUsed={() => setInvite(null)}
@@ -318,9 +321,29 @@ function Main({ me }: { me: Me | null }) {
           first={needId}
           onSave={save}
           onSignOut={signOut}
+          onFollowList={(kind) => {
+            setEditing(false);
+            setSkipped(true);
+            setFollowList(kind);
+          }}
           onClose={() => {
             setEditing(false);
             setSkipped(true);
+          }}
+        />
+      )}
+
+      {me && followList && (
+        <FollowList
+          myId={me.id}
+          kind={followList}
+          onClose={() => setFollowList(null)}
+          onChanged={explore.reload}
+          onPerson={(o) => {
+            setFollowList(null);
+            go('explore');
+            setViewing(o.id);
+            setViewingPerson(o);
           }}
         />
       )}

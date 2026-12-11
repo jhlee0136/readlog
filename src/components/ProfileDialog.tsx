@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import type { Profile, ProfileInput } from '../db';
 import { squarePhoto } from '../photo';
 import { Avatar } from './people';
-import { isHandleTaken } from '../db';
+import { fetchFollowCounts, isHandleTaken } from '../db';
+import type { FollowKind } from './FollowList';
 import { validateHandle } from '../lib';
 
 interface Props {
@@ -16,11 +17,12 @@ interface Props {
   onSave: (v: ProfileInput) => Promise<void>;
   onClose: () => void;
   onSignOut: () => void;
+  onFollowList: (kind: FollowKind) => void;
 }
 
 type Check = 'idle' | 'checking' | 'ok' | 'taken' | 'error';
 
-export default function ProfileDialog({ profile, first, onSave, onClose, onSignOut }: Props) {
+export default function ProfileDialog({ profile, first, onSave, onClose, onSignOut, onFollowList }: Props) {
   useBack(!first, onClose); // 처음 ID 를 정할 때는 닫히지 않는다
   // 자동으로 붙은 임시 ID(user_…)는 비워서 시작
   const [handle, setHandle] = useState(profile.handleSet ? profile.handle : '');
@@ -32,6 +34,11 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
   const [photo, setPhoto] = useState<Blob | null | undefined>(undefined); // 저장을 눌러야 반영된다
   const [preview, setPreview] = useState('');
   const [privacy, setPrivacy] = useState(false);
+  const [counts, setCounts] = useState<Record<FollowKind, number> | null>(null);
+
+  useEffect(() => {
+    if (!first) fetchFollowCounts(profile.id).then(setCounts).catch(console.error);
+  }, [first, profile.id]);
 
   useEffect(() => {
     if (!photo) return setPreview('');
@@ -110,6 +117,13 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
       <form className="dialog" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <h2>{first ? '사용할 ID를 정해 주세요' : '프로필과 설정'}</h2>
         {first && <p className="muted small">다른 사람이 나를 찾고 팔로우할 때 쓰는 ID예요. 나중에 바꿀 수 있어요.</p>}
+
+        {!first && (
+          <div className="followrow">
+            <button type="button" className="ghost" onClick={() => onFollowList('followers')}>팔로워 <b>{counts?.followers ?? ''}</b></button>
+            <button type="button" className="ghost" onClick={() => onFollowList('following')}>팔로잉 <b>{counts?.following ?? ''}</b></button>
+          </div>
+        )}
 
         <div className="photofield">
           <Avatar o={{ name: name || profile.name, avatar: shownPhoto }} big />

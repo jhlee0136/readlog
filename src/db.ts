@@ -181,6 +181,26 @@ export async function setFollow(uid: string, target: string, on: boolean) {
   else check(await db().from('follows').delete().eq('follower_id', uid).eq('followee_id', target));
 }
 
+/** 나를 팔로우하는 사람(followers)과 내가 팔로우하는 사람(following) */
+export async function fetchFollowList(uid: string): Promise<{ followers: Owner[]; following: Owner[] }> {
+  const [a, b] = await Promise.all([
+    db().from('follows').select('follower_id').eq('followee_id', uid),
+    db().from('follows').select('followee_id').eq('follower_id', uid),
+  ]);
+  check(a);
+  check(b);
+  const followers: string[] = (a.data ?? []).map((r: Row) => r.follower_id);
+  const following: string[] = (b.data ?? []).map((r: Row) => r.followee_id);
+  const ids = [...new Set([...followers, ...following])];
+  if (!ids.length) return { followers: [], following: [] };
+  const p = await db().from('profiles').select('id, handle, display_name, avatar_url, bio').in('id', ids);
+  check(p);
+  const people = new Map((p.data ?? []).map((r: Row) => [r.id, toOwner(r)]));
+  const pick = (list: string[]) =>
+    list.flatMap((id) => people.get(id) ?? []).sort((x, z) => x.name.localeCompare(z.name, 'ko'));
+  return { followers: pick(followers), following: pick(following) };
+}
+
 // ---------- 프로필 / 사용자 ID ----------
 export interface Profile extends Owner {
   handleSet: boolean;

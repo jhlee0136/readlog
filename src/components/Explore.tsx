@@ -9,6 +9,7 @@ import Clubs from './Clubs';
 import type { MyShelf } from './ClubShelf';
 import { Avatar } from './people';
 import type { usePublicQuotes } from '../social';
+import type { FollowKind } from './FollowList';
 
 interface Props {
   shelf: MyShelf; // 함께 읽기에서 다 읽은 책을 꽂는 곳
@@ -29,11 +30,12 @@ interface Props {
   onMyShelf: () => void;
   onOpenMine: (id: string) => void;
   onMessage: (to: Owner) => void;
+  onFollowList: (kind: FollowKind) => void;
 }
 
 const thisYear = String(new Date().getFullYear());
 
-export default function Explore({ readers, following, loading, error, onToggleFollow, search, viewing, person, onView, onOpenBook, quotes, myId, onMyShelf, onOpenMine, onMessage, shelf, invite, onInviteUsed }: Props) {
+export default function Explore({ readers, following, loading, error, onToggleFollow, search, viewing, person, onView, onOpenBook, quotes, myId, onMyShelf, onOpenMine, onMessage, shelf, invite, onInviteUsed, onFollowList }: Props) {
   useBack(!!viewing, () => onView(null));
   const [only, setOnly] = useState(false);
   const [section, setSection] = useState<'quotes' | 'clubs'>(invite ? 'clubs' : 'quotes');
@@ -132,7 +134,10 @@ export default function Explore({ readers, following, loading, error, onToggleFo
   return (
     <div>
       {sections}
-      <h2 className="exh">사람들이 밑줄 그은 문장</h2>
+      <div className="exhead">
+        <h2 className="exh">사람들이 밑줄 그은 문장</h2>
+        <button className="link" onClick={() => onFollowList('followers')}>팔로워·팔로잉</button>
+      </div>
 
       <div className="exbar">
         <div className="search">
