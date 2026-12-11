@@ -36,21 +36,23 @@ export default function Summary({ items, onOpen, uid }: Props) {
 
       <ReadingGoal uid={uid} year={year} done={done.length} />
 
-      <div className="nowreading">
-        {reading.length > 0 ? <h3 className="nowh">지금 읽는 중</h3> : <p className="muted small nonow">지금 읽고 있는 책이 없습니다.</p>}
-        {reading.slice(0, 2).map((r) => (
-          <button key={r.id} className="nowcard" onClick={() => onOpen(r.id)}>
-            <span className="nthumb" style={{ background: spineStyle(r).color }}>
-              {r.cover && <img src={r.cover} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />}
-            </span>
-            <span className="ninfo">
-              <strong>{r.title}</strong>
-              <span>{r.author}</span>
-              <em>{diffDays(r.startDate, today) + 1}일째, 수집한 문장 {r.quotes.length}개</em>
-            </span>
-          </button>
-        ))}
-      </div>
+      {reading.length > 0 && (
+        <div className="nowreading">
+          <h3 className="nowh">지금 읽는 중</h3>
+          {reading.slice(0, 2).map((r) => (
+            <button key={r.id} className="nowcard" onClick={() => onOpen(r.id)}>
+              <span className="nthumb" style={{ background: spineStyle(r).color }}>
+                {r.cover && <img src={r.cover} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+              </span>
+              <span className="ninfo">
+                <strong>{r.title}</strong>
+                <span>{r.author}</span>
+                <em>{diffDays(r.startDate, today) + 1}일째, 수집한 문장 {r.quotes.length}개</em>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

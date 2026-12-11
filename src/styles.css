@@ -1177,7 +1177,6 @@ li.bookrow .nthumb { background: #8883; }
 .goalrow .primary { min-height: 40px; padding: 0 16px; font-size: 14px; }
 .goalrow .warn { flex-basis: 100%; margin: 0; }
 .goal .goalset { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
-.nonow { margin: 0; }
 
 /* 읽은 기간 고치기: 두 날짜를 나란히 */
 .facts > .periodedit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -1215,3 +1214,11 @@ li.bookrow .nthumb { background: #8883; }
   .summary { gap: 14px; margin-bottom: 20px; padding-bottom: 16px; }
 }
 .dialog.sharecard .seg > * { flex: 1 1 0; min-width: 0; padding: 0; justify-content: center; }
+
+/* 휴대폰의 책장 화면: 가운데의 탭에 맞춰 요약도 가운데 정렬 */
+@media (max-width: 700px) {
+  .summary .hello, .summary .goal, .summary .nowh { text-align: center; }
+  .summary .hello h2, .summary .sumline { text-wrap: balance; word-break: keep-all; }
+  .summary .sumline { margin: 0 auto; }
+  .summary .goalrow { justify-content: center; }
+}
