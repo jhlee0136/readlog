@@ -744,8 +744,9 @@ textarea.ruled, .qrow input { border-radius: 0; }
 @media (max-width: 720px) { .years { margin: 0 -16px 24px; padding-left: 16px; padding-right: 16px; } }
 
 /* ---------- 오늘의 한 문장 (첫 화면) ---------- */
-.today { max-width: 600px; margin: 0 auto; }
-.today h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 24px; }
+/* section 을 붙인다: 달력의 오늘 칸(.cell.today)에는 적용되면 안 된다 */
+section.today { max-width: 600px; margin: 0 auto; }
+section.today h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 24px; }
 .tdate { margin: 4px 0 24px; color: var(--muted); font-size: 14px; }
 .tcard { margin: 0; padding: 40px 36px 24px; background: var(--paper) var(--grain); border-radius: 3px; box-shadow: 0 26px 40px -28px #2a241a77; transform-origin: top center; animation: unfold .5s cubic-bezier(.3, .7, .2, 1); }
 .tcard blockquote { font-size: 22px; line-height: 2; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
