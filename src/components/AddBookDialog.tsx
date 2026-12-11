@@ -4,6 +4,7 @@ import type { Reading, Visibility } from '../types';
 import { VisibilityPick } from './Toggles';
 import { KDC_CLASSES, lookupIsbn, todayStr, uid, type BookHit } from '../lib';
 import { BookHits, useBookSearch } from './BookSearch';
+import type { Wish } from '../wishes';
 
 interface Props {
   initialStart?: string;
@@ -11,9 +12,11 @@ interface Props {
   onCancel: () => void;
   onSave: (r: Reading) => void;
   showVisibility?: boolean;
+  onWish?: (w: Wish) => void; // 있으면 '읽고 싶은 책에 담기'를 고를 수 있다
+  wishing?: boolean; // 읽고 싶은 책 목록에서 열었을 때
 }
 
-export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSave, showVisibility }: Props) {
+export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSave, showVisibility, onWish, wishing }: Props) {
   useBack(true, onCancel);
   const [query, setQuery] = useState(''); // 제목·작가·출판사 또는 ISBN
   const [picked, setPicked] = useState(''); // 검색 결과에서 고른 책의 ISBN
@@ -74,6 +77,9 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
   };
 
   const canSave = isbn && title.trim() && (!start || !end || end >= start);
+  const canWish = !!(isbn && title.trim());
+  const wish = () =>
+    onWish?.({ isbn, title: title.trim(), author: author.trim(), cover, pages: pages ? Number(pages) : null, kdc: kdc || undefined });
 
   return (
     <div className="overlay" onClick={onCancel}>
@@ -82,6 +88,10 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
+          if (wishing) {
+            if (canWish) wish();
+            return;
+          }
           if (!canSave) return;
           onSave({
             id: uid(),
@@ -98,7 +108,7 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
           });
         }}
       >
-        <h2>책 등록</h2>
+        <h2>{wishing ? '읽고 싶은 책 담기' : '책 등록'}</h2>
 
         <div className="findbook">
           <div className="inline">
@@ -149,6 +159,7 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
           </div>
         </div>
 
+        {!wishing && (<>
         <div className="dates">
           <label>
             읽기 시작한 날
@@ -183,10 +194,17 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
             <VisibilityPick value={visibility} onChange={setVisibility} />
           </div>
         )}
+        </>)}
+
+        {!wishing && onWish && (
+          <button type="button" className="ghost wishadd" disabled={!canWish} onClick={wish}>
+            아직 안 읽었어요. 읽고 싶은 책에 담기
+          </button>
+        )}
 
         <div className="actions">
           <button type="button" className="link" onClick={onCancel}>취소</button>
-          <button type="submit" className="primary" disabled={!canSave}>책장에 꽂기</button>
+          <button type="submit" className="primary" disabled={wishing ? !canWish : !canSave}>{wishing ? '담기' : '책장에 꽂기'}</button>
         </div>
       </form>
     </div>

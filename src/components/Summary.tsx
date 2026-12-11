@@ -1,12 +1,14 @@
 import type { Reading } from '../types';
 import { diffDays, isDone, spineStyle, todayStr } from '../lib';
+import ReadingGoal from './ReadingGoal';
 
 interface Props {
   items: Reading[];
   onOpen: (id: string) => void;
+  uid: string | null;
 }
 
-export default function Summary({ items, onOpen }: Props) {
+export default function Summary({ items, onOpen, uid }: Props) {
   const today = todayStr();
   const year = today.slice(0, 4);
 
@@ -31,6 +33,8 @@ export default function Summary({ items, onOpen }: Props) {
           </p>
         )}
       </div>
+
+      <ReadingGoal uid={uid} year={year} done={done.length} />
 
       <div className="nowreading">
         <h3 className="nowh">지금 읽는 중</h3>

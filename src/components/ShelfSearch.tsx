@@ -1,0 +1,76 @@
+import { useState, type ReactNode } from 'react';
+import type { Reading } from '../types';
+import { spineStyle } from '../lib';
+
+interface Props {
+  items: Reading[];
+  onOpen: (id: string) => void;
+  children: ReactNode; // 검색하지 않을 때 보여 줄 책장
+}
+
+// 띄어쓰기와 대소문자는 무시하고 찾는다
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
+
+/** 찾는 말이 들어 있는 곳을 앞뒤 글자와 함께 잘라 준다 */
+function snippet(text: string, q: string) {
+  const at = text.toLowerCase().indexOf(q.trim().toLowerCase());
+  const from = Math.max(0, at - 20);
+  return (from > 0 ? '…' : '') + text.slice(from, from + 70) + (text.length > from + 70 ? '…' : '');
+}
+
+function find(items: Reading[], q: string) {
+  const n = norm(q);
+  const has = (s?: string) => !!s && norm(s).includes(n);
+  return items.flatMap((r) => {
+    const inBook = has(r.title) || has(r.author);
+    const quote = r.quotes.find((x) => has(x.text) || has(x.note));
+    const found = quote ? (has(quote.text) ? quote.text : quote.note!) : has(r.review) ? r.review! : '';
+    if (!inBook && !found) return [];
+    return [{ r, where: quote ? '문장' : found ? '감상' : '', text: found && snippet(found, q) }];
+  });
+}
+
+export default function ShelfSearch({ items, onOpen, children }: Props) {
+  const [q, setQ] = useState('');
+  const results = q.trim() ? find(items, q) : null;
+
+  return (
+    <>
+      <div className="shelfsearch">
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="내 책장에서 찾기 (제목, 작가, 문장)"
+          aria-label="내 책장에서 찾기"
+          enterKeyHint="search"
+          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+        />
+        {q && <button className="link" onClick={() => setQ('')}>지우기</button>}
+      </div>
+
+      {!results ? (
+        children
+      ) : results.length === 0 ? (
+        <p className="muted center">‘{q.trim()}’이(가) 들어 있는 책이나 문장이 없어요.</p>
+      ) : (
+        <ul className="booklist" aria-label="찾은 책">
+          {results.map(({ r, where, text }) => (
+            <li key={r.id}>
+              <button className="bookrow" onClick={() => onOpen(r.id)}>
+                <span className="nthumb" style={{ background: spineStyle(r).color }}>
+                  {r.cover && <img src={r.cover} alt="" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+                </span>
+                <span className="ninfo">
+                  <strong>{r.title}</strong>
+                  <span>{r.author}</span>
+                  {text && <em>{where}: {text}</em>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

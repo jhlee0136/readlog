@@ -1,5 +1,6 @@
 import { useBack } from '../back';
 import InstallHint from './InstallHint';
+import Privacy from './Privacy';
 import { useEffect, useState } from 'react';
 import type { Profile, ProfileInput } from '../db';
 import { squarePhoto } from '../photo';
@@ -28,6 +29,7 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
   const [err, setErr] = useState('');
   const [photo, setPhoto] = useState<Blob | null | undefined>(undefined); // 저장을 눌러야 반영된다
   const [preview, setPreview] = useState('');
+  const [privacy, setPrivacy] = useState(false);
 
   useEffect(() => {
     if (!photo) return setPreview('');
@@ -144,6 +146,8 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
           <button type="submit" className="primary" disabled={!canSave}>{busy ? '저장 중…' : '저장'}</button>
         </div>
         {!first && <p className="credit">도서 정보·표지 제공: 카카오 도서 검색, 국립중앙도서관</p>}
+        <button type="button" className="link privacylink" onClick={() => setPrivacy(true)}>개인정보 처리방침</button>
+        {privacy && <Privacy onClose={() => setPrivacy(false)} />}
       </form>
     </div>
   );

@@ -269,6 +269,7 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
           <div className={`page right ${quote || note ? 'writing' : ''}`}>
             <h3>{readOnly ? '수집한 문장' : '문장 수집'}</h3>
             <QuotePager
+              book={r}
               quotes={r.quotes}
               readOnly={readOnly}
               onDelete={(id) => onUpdate({ quotes: r.quotes.filter((x) => x.id !== id) })}

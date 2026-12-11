@@ -3,6 +3,7 @@ import { signInWithGoogle } from '../auth';
 import { pendingInvite } from '../invite';
 import OpenOutside, { inApp } from './OpenOutside';
 import ThemeToggle from './ThemeToggle';
+import Privacy from './Privacy';
 
 // 보여 주기용 책장. 저작권이 끝난 작품의 한 문장만 쓴다.
 const SAMPLES = [
@@ -25,6 +26,7 @@ export default function Landing() {
   const [picked, setPicked] = useState(2);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [privacy, setPrivacy] = useState(false);
   const book = SAMPLES[picked];
 
   const go = async () => {
@@ -105,6 +107,11 @@ export default function Landing() {
           </div>
         ))}
       </dl>
+
+      <footer className="lfoot">
+        <button className="link" onClick={() => setPrivacy(true)}>개인정보 처리방침</button>
+      </footer>
+      {privacy && <Privacy onClose={() => setPrivacy(false)} />}
     </div>
   );
 }

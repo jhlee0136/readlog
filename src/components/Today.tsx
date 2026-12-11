@@ -3,6 +3,7 @@ import type { Reading } from '../types';
 import type { Owner } from '../db';
 import type { LikedQuote } from '../social';
 import { spineStyle, todayStr } from '../lib';
+import ShareCard from './ShareCard';
 
 interface Props {
   items: Reading[];
@@ -53,6 +54,7 @@ export default function Today({ items, liked, likedReady, onOpen, onAdd, onShelf
     [items, liked],
   );
   const [skip, setSkip] = useState(0); // '다른 문장'을 누른 만큼 건너뛴다
+  const [sharing, setSharing] = useState(false);
 
   const now = new Date();
   const date = `${now.getMonth() + 1}월 ${now.getDate()}일 ${DOW[now.getDay()]}요일`;
@@ -112,6 +114,8 @@ export default function Today({ items, liked, likedReady, onOpen, onAdd, onShelf
         )}
         <button className="primary" onClick={openSource}>{q.mine ? '이 책 펼치기' : '이 사람의 책장 보기'}</button>
       </div>
+      {q.mine && <button className="link tshare" onClick={() => setSharing(true)}>카드로 공유</button>}
+      {sharing && <ShareCard line={q} onClose={() => setSharing(false)} />}
     </section>
   );
 }

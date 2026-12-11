@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Quote } from '../types';
 import { Toggle } from './Toggles';
+import ShareCard from './ShareCard';
 
 interface Props {
   quotes: Quote[];
+  book: { title: string; author: string }; // 문장 카드에 적는다
   readOnly?: boolean;
   onDelete: (id: string) => void;
   onChange: (q: Quote) => void;
@@ -13,10 +15,11 @@ interface Props {
 }
 
 // 글귀를 한 쪽에 하나씩 보여 주고, 책장을 넘기듯 앞뒤로 넘겨 읽는다.
-export default function QuotePager({ quotes, readOnly, onDelete, onChange, shareable, bookPrivate, onSwipeBack }: Props) {
+export default function QuotePager({ book, quotes, readOnly, onDelete, onChange, shareable, bookPrivate, onSwipeBack }: Props) {
   const [editing, setEditing] = useState<string | null>(null); // 고치는 중인 문장
   const [draft, setDraft] = useState({ text: '', page: '', note: '' });
   const [index, setIndex] = useState(0);
+  const [sharing, setSharing] = useState(false);
   const [dir, setDir] = useState<'next' | 'prev'>('next');
   const count = useRef(quotes.length);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -121,6 +124,7 @@ export default function QuotePager({ quotes, readOnly, onDelete, onChange, share
               <span>{q.page ? `p.${q.page}` : ''}</span>
               {!readOnly && editing !== q.id && (
                 <span className="qtools">
+                  <button className="link" onClick={() => setSharing(true)}>카드로 공유</button>
                   <button
                     className="link"
                     onClick={() => {
@@ -148,6 +152,7 @@ export default function QuotePager({ quotes, readOnly, onDelete, onChange, share
           </article>
         )}
       </div>
+      {sharing && q && <ShareCard line={{ text: q.text, page: q.page, title: book.title, author: book.author }} onClose={() => setSharing(false)} />}
       {quotes.length > 1 && (
         <div className="turner">
           <button onClick={() => go(i - 1)} disabled={i === 0} aria-label="이전 문장">‹</button>

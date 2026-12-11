@@ -1104,3 +1104,64 @@ input[type="date"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: bor
 .page .savebtn { flex: none; align-self: stretch; }
 .page .savebtn:disabled { background: var(--accent); color: #fff; }
 [data-theme='night'] .page .savebtn:disabled { background: var(--green); color: #fffbe9; }
+
+/* 달력: 날짜 숫자는 칸 위쪽에 붙인다. 버튼은 글자를 가운데 두므로 그대로 두면 책 막대에 가려진다 */
+.cells .cell { display: flex; align-items: flex-start; justify-content: flex-start; line-height: 18px; }
+.cells .cell.today::after { margin: 6px 0 0 4px; flex: none; }
+.bars { top: 32px; }
+
+/* 개인정보 처리방침 */
+.dialog.privacy { gap: 0; text-align: left; line-height: 1.7; font-size: 14px; color: var(--ink); }
+.dialog.privacy > * { flex: none; }
+.privacy h3 { margin: 18px 0 6px; font-size: 15px; }
+.dialog.privacy p:not(.muted) { margin: 6px 0; color: var(--ink); font-size: 14px; }
+.privacy .actions { margin-top: 14px; }
+.privacy ul { margin: 6px 0; padding-left: 18px; }
+.privacy li { margin: 3px 0; }
+.lfoot { display: flex; justify-content: center; padding: 8px 16px 28px; }
+.dialog .privacylink { align-self: center; font-size: 12.5px; }
+
+/* 내 책장에서 찾기 */
+.shelfsearch { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; }
+.shelfsearch input { flex: 1; min-width: 0; min-height: var(--tap); font-size: 16px; }
+.booklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bookrow { width: 100%; display: flex; gap: 14px; align-items: flex-start; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: var(--ctl); background: var(--paper); }
+.bookrow .nthumb { flex: none; width: 44px; height: 62px; overflow: hidden; border-radius: 2px; }
+.bookrow .nthumb img { width: 100%; height: 100%; object-fit: cover; }
+.bookrow .ninfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.bookrow .ninfo strong { font-family: var(--serif); font-size: 15px; }
+.bookrow .ninfo span { font-size: 12.5px; color: var(--muted); }
+.bookrow .ninfo em { font-style: normal; font-size: 13px; line-height: 1.55; }
+
+/* 올해 읽기 목표 */
+.summary .goal { grid-column: 1 / -1; }
+.goalline { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 14px; }
+.goalbar { height: 8px; border-radius: 4px; background: #8884; overflow: hidden; }
+.goalbar i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
+.goal > .muted { margin: 6px 0 0; }
+.goalform { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.goalform input { width: 86px; min-height: var(--tap); font-size: 16px; text-align: center; }
+.goalbtns { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+
+/* 읽고 싶은 책 */
+.shelfview { display: flex; margin: 0 0 14px; }
+.shelfview button { flex: 1; }
+.wishfind { margin: 0 0 14px; }
+li.bookrow .ninfo { flex: 1; }
+li.bookrow .nthumb { background: #8883; }
+.bookrow .wishbtns { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.wishbtns .primary { min-height: 34px; padding: 4px 14px; font-size: 13px; }
+.dialog .wishadd { flex: none; }
+
+/* 문장 카드 */
+.sharecard .cardview { display: grid; place-items: center; min-height: 200px; }
+.sharecard .cardview img { width: auto; max-width: 100%; max-height: 50dvh; border-radius: 6px; box-shadow: 0 4px 18px #0000002e; }
+.sharecard .seg { display: flex; }
+.sharecard .seg button { flex: 1; }
+.sharecard a.primary { text-decoration: none; display: inline-flex; align-items: center; }
+.today .tshare { display: block; margin: 14px auto 0; }
+.dialog.sharecard label.cardphoto { display: flex; flex-direction: row; justify-content: center; align-items: center; flex: none; margin: 0; min-height: var(--tap); cursor: pointer; }
+.cardphoto input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.cardphoto:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sharecard { overflow-y: auto; }
+.sharecard .cardview img { max-height: 44dvh; }

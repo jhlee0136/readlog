@@ -1,0 +1,122 @@
+// 문장 하나를 그림(1080×1350, 인스타그램 세로 비율)으로 그린다
+
+export interface CardLine {
+  text: string;
+  title: string;
+  author: string;
+  page?: number;
+}
+
+export const CARD_STYLES = [
+  { id: 'paper', label: '종이', bg: '#f7f2e6', ink: '#26292b', sub: '#74716a', accent: '#31504b' },
+  { id: 'green', label: '초록', bg: '#31504b', ink: '#f7f2e6', sub: '#c3cfc6', accent: '#e8c878' },
+  { id: 'night', label: '밤', bg: '#232528', ink: '#ece6d8', sub: '#9b978d', accent: '#e8b868' },
+] as const;
+
+export type CardStyle = (typeof CARD_STYLES)[number];
+
+// 사진 배경 위에서는 흰 글씨를 쓴다
+const ON_PHOTO = { bg: '#000', ink: '#ffffff', sub: '#ffffffd0', accent: '#ffffff' };
+
+const W = 1080;
+const H = 1350;
+const PAD = 110;
+const SERIF = '"Noto Serif KR", serif';
+
+/** 폭에 맞게 줄을 나눈다. 되도록 띄어쓰기에서 끊고, 한 낱말이 너무 길면 글자에서 끊는다 */
+function wrap(ctx: CanvasRenderingContext2D, text: string, max: number) {
+  const lines: string[] = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (ctx.measureText(next).width <= max) {
+        line = next;
+        continue;
+      }
+      if (line) lines.push(line);
+      line = '';
+      for (const ch of word) {
+        if (line && ctx.measureText(line + ch).width > max) {
+          lines.push(line);
+          line = '';
+        }
+        line += ch;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+/** 한 줄에 안 들어가면 뒤를 줄인다 */
+function clip(ctx: CanvasRenderingContext2D, s: string, max: number) {
+  if (ctx.measureText(s).width <= max) return s;
+  let t = s;
+  while (t && ctx.measureText(`${t}…`).width > max) t = t.slice(0, -1);
+  return `${t}…`;
+}
+
+export async function drawCard(q: CardLine, picked: CardStyle, photo?: HTMLImageElement): Promise<Blob> {
+  const style = photo ? ON_PHOTO : picked;
+  const author = [q.author.split(',')[0], q.page ? `${q.page}쪽` : ''].filter(Boolean).join(', ');
+  // 한글 글꼴은 쓰는 글자만 내려받으므로, 그리기 전에 필요한 글자를 알려 준다
+  const used = `${q.text}${q.title}${author}읽은 책장“…`;
+  await Promise.all([400, 600].map((w) => document.fonts.load(`${w} 40px ${SERIF}`, used))).catch(() => {});
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = style.bg;
+  ctx.fillRect(0, 0, W, H);
+  if (photo) {
+    // 카드를 빈틈없이 채우고 넘치는 부분은 자른 뒤, 글자가 읽히도록 어둡게 덮는다
+    const k = Math.max(W / photo.naturalWidth, H / photo.naturalHeight);
+    const w = photo.naturalWidth * k;
+    const h = photo.naturalHeight * k;
+    ctx.drawImage(photo, (W - w) / 2, (H - h) / 2, w, h);
+    ctx.fillStyle = '#00000073';
+    ctx.fillRect(0, 0, W, H);
+    ctx.shadowColor = '#00000080';
+    ctx.shadowBlur = 12;
+  }
+
+  ctx.fillStyle = style.accent;
+  ctx.font = `600 190px ${SERIF}`;
+  ctx.fillText('“', PAD - 10, 270);
+
+  // 긴 문장은 글자를 줄여서 맞추고, 그래도 넘치면 자른다
+  const top = 300;
+  const room = 700;
+  let size = 60;
+  let lines: string[] = [];
+  for (; ; size -= 2) {
+    ctx.font = `400 ${size}px ${SERIF}`;
+    lines = wrap(ctx, q.text.trim(), W - PAD * 2);
+    if (lines.length * size * 1.75 <= room || size <= 30) break;
+  }
+  const lh = size * 1.75;
+  const fit = Math.floor(room / lh);
+  if (lines.length > fit) {
+    lines = lines.slice(0, fit);
+    lines[fit - 1] = `${lines[fit - 1].slice(0, -1)}…`;
+  }
+  ctx.fillStyle = style.ink;
+  const y0 = top + (room - lines.length * lh) / 2;
+  lines.forEach((l, i) => ctx.fillText(l, PAD, y0 + i * lh + size));
+
+  ctx.fillStyle = style.accent;
+  ctx.fillRect(PAD, 1085, 70, 4);
+  ctx.fillStyle = style.ink;
+  ctx.font = `600 38px ${SERIF}`;
+  ctx.fillText(clip(ctx, q.title, W - PAD * 2), PAD, 1155);
+  ctx.fillStyle = style.sub;
+  ctx.font = `400 30px ${SERIF}`;
+  ctx.fillText(clip(ctx, author, W - PAD * 2 - 180), PAD, 1210);
+  ctx.textAlign = 'right';
+  ctx.font = `400 26px ${SERIF}`;
+  ctx.fillText('읽은 책장', W - PAD, H - 70);
+
+  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('card'))), 'image/png'));
+}

@@ -18,6 +18,10 @@ import InstallHint from './components/InstallHint';
 import { useNotifications, type Noti } from './notifications';
 import Shelf from './components/Shelf';
 import Summary from './components/Summary';
+import ShelfSearch from './components/ShelfSearch';
+import WishList from './components/WishList';
+import { useWishes, type Wish } from './wishes';
+import { todayStr, uid } from './lib';
 import Calendar from './components/Calendar';
 import Explore from './components/Explore';
 import Feed from './components/Feed';
@@ -46,7 +50,9 @@ function Main({ me }: { me: Me | null }) {
   const [open, setOpen] = useState<{ id: string; mine: boolean } | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
   const [viewingPerson, setViewingPerson] = useState<Owner | null>(null);
-  const [adding, setAdding] = useState<{ start?: string; end?: string } | null>(null);
+  const [adding, setAdding] = useState<{ start?: string; end?: string; wish?: boolean } | null>(null);
+  const wishes = useWishes(me?.id ?? null);
+  const [shelfView, setShelfView] = useState<'books' | 'wish'>('books');
   const social = !!me;
   const [follow, setFollow] = useState<{ followers: number; following: number } | null>(null);
   useEffect(() => {
@@ -80,6 +86,15 @@ function Main({ me }: { me: Me | null }) {
     : undefined;
 
   const openMine = (id: string) => setOpen({ id, mine: true });
+
+  // 읽고 싶은 책을 읽기 시작하면 책장으로 옮긴다
+  const startWish = (w: Wish) => {
+    const id = uid();
+    add({ ...w, id, visibility: social ? 'private' : undefined, startDate: todayStr(), quotes: [] });
+    wishes.remove(w.isbn);
+    setShelfView('books');
+    openMine(id);
+  };
 
   const go = (t: Tab) => {
     setTab(t);
@@ -207,8 +222,22 @@ function Main({ me }: { me: Me | null }) {
         )}
         {tab === 'shelf' && !loading && (
           <>
-            {items.length > 0 && <Summary items={items} onOpen={openMine} />}
-            <Shelf items={items} onOpen={openMine} onAdd={() => setAdding({})} />
+            <div className="seg shelfview" role="group" aria-label="볼 목록">
+              <button className={shelfView === 'books' ? 'on' : ''} onClick={() => setShelfView('books')}>내 책장</button>
+              <button className={shelfView === 'wish' ? 'on' : ''} onClick={() => setShelfView('wish')}>
+                읽고 싶은 책{wishes.items.length > 0 ? ` ${wishes.items.length}` : ''}
+              </button>
+            </div>
+            {shelfView === 'wish' ? (
+              <WishList items={wishes.items} error={wishes.error} onFind={() => setAdding({ wish: true })} onStart={startWish} onRemove={wishes.remove} />
+            ) : items.length === 0 ? (
+              <Shelf items={items} onOpen={openMine} onAdd={() => setAdding({})} />
+            ) : (
+              <ShelfSearch items={items} onOpen={openMine}>
+                <Summary items={items} onOpen={openMine} uid={me?.id ?? null} />
+                <Shelf items={items} onOpen={openMine} onAdd={() => setAdding({})} />
+              </ShelfSearch>
+            )}
           </>
         )}
         {tab === 'calendar' && !loading && (
@@ -304,6 +333,13 @@ function Main({ me }: { me: Me | null }) {
           initialStart={adding.start}
           initialEnd={adding.end}
           showVisibility={social}
+          wishing={adding.wish}
+          onWish={(w) => {
+            wishes.add(w);
+            setAdding(null);
+            setShelfView('wish');
+            go('shelf');
+          }}
           onCancel={() => setAdding(null)}
           onSave={(r) => {
             add(r);
