@@ -1222,3 +1222,18 @@ li.bookrow .nthumb { background: #8883; }
   .summary .sumline { margin: 0 auto; }
   .summary .goalrow { justify-content: center; }
 }
+
+/* 문장 카드의 아래 버튼: 글자 링크(a, button)와 버튼의 가운데 선을 맞춘다 */
+.dialog.sharecard .actions { align-items: center; gap: 22px; }
+.dialog.sharecard .actions > * { display: inline-flex; align-items: center; justify-content: center; height: var(--tap); min-height: var(--tap); margin: 0; padding-top: 0; padding-bottom: 0; line-height: 1; }
+.dialog.sharecard .actions > :first-child { margin-right: auto; }
+.dialog.sharecard .actions > * { white-space: nowrap; flex-shrink: 0; }
+.dialog.sharecard .actions > .primary { flex: 0 1 50%; }
+/* 휴대폰에서는 전체 화면: 위의 빈 곳 없이 남는 높이를 모두 카드에 쓴다 */
+@media (max-width: 700px) {
+  .dialog.sharecard { height: 100vh; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; gap: 12px; overflow: hidden; padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .dialog.sharecard > * { flex: none; }
+  .dialog.sharecard .cardview { flex: 1 1 0; min-height: 0; position: relative; }
+  .dialog.sharecard .cardview img { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; }
+  .dialog.sharecard .actions { margin-top: 0; }
+}
