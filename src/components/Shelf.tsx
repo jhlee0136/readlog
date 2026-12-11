@@ -74,9 +74,9 @@ export default function Shelf({ items, onOpen, onAdd, readOnly }: Props) {
 
   return (
     <>
-      <div className="seg shelfseg" role="group" aria-label="책장 정리 방식">
-        <button className={mode === 'time' ? 'on' : ''} onClick={() => setMode('time')}>읽은 순서</button>
-        <button className={mode === 'kdc' ? 'on' : ''} onClick={() => setMode('kdc')}>분류별</button>
+      <div className="sections shelfseg" role="group" aria-label="책장 정리 방식">
+        <button aria-pressed={mode === 'time'} onClick={() => setMode('time')}>읽은 순서</button>
+        <button aria-pressed={mode === 'kdc'} onClick={() => setMode('kdc')}>분류별</button>
       </div>
 
       <div className="years" role="group" aria-label="연도 선택">

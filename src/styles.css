@@ -733,7 +733,7 @@ textarea.ruled, .qrow input { border-radius: 0; }
 @media (prefers-reduced-motion: reduce) { .dialog { animation: none !important; } }
 
 /* 책장 연도 고르기: 해가 많아지면 옆으로 밀어서 본다 */
-.seg.shelfseg { margin-bottom: 14px; }
+.sections.shelfseg { margin-bottom: 14px; }
 .years { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 28px; scrollbar-width: none; }
 .years::-webkit-scrollbar { display: none; }
 .years button { flex: none; min-height: 32px; display: inline-flex; align-items: baseline; justify-content: center; gap: 5px; padding: 4px 12px; line-height: 22px; border: 1px solid #c9c3b6; border-radius: var(--ctl); background: var(--paper); }
@@ -1173,9 +1173,8 @@ li.bookrow .nthumb { background: #8883; }
 }
 
 /* 내 서재 안의 메뉴 */
-.subnav { display: flex; margin: 0 0 18px; }
-.subnav button { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; white-space: nowrap; padding-left: 2px; padding-right: 2px; }
-@media (max-width: 360px) { .subnav button { font-size: 12.5px; letter-spacing: -.02em; } }
+/* 둘러보기의 '문장 수집 · 함께 읽기'와 같은 밑줄 모양 (.sections) */
+.subnav button { white-space: nowrap; }
 .themerow { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
 
 /* ---------- 좁은 화면에서 자리를 아끼는 배치: 입력과 버튼은 한 줄에 ---------- */

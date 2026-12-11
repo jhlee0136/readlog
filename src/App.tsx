@@ -126,7 +126,7 @@ function Main({ me }: { me: Me | null }) {
   // 책장·달력·결산·읽고 싶은 책은 모두 '내 서재' 안에 있다
   const library = tab === 'shelf' || tab === 'calendar' || tab === 'wrapped';
   const subButton = (label: string, on: boolean, open: () => void) => (
-    <button className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={open}>{label}</button>
+    <button aria-pressed={on} onClick={open}>{label}</button>
   );
   const openShelf = (view: 'books' | 'wish') => {
     setShelfView(view);
@@ -192,7 +192,7 @@ function Main({ me }: { me: Me | null }) {
 
       <main>
         {library && (
-          <nav className="seg subnav" aria-label="내 서재">
+          <nav className="sections subnav" aria-label="내 서재">
             {subButton('책장', tab === 'shelf' && shelfView === 'books', () => openShelf('books'))}
             {subButton('달력', tab === 'calendar', () => go('calendar'))}
             {subButton('결산', tab === 'wrapped', () => go('wrapped'))}
