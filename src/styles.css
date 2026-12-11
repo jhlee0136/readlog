@@ -959,3 +959,23 @@ input[type="date"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: bor
 .lockform .inline input { flex: 1; min-width: 0; }
 .lockform .warn { margin: 10px 0 0; }
 .invited { margin: 0 0 12px; font-weight: 600; line-height: 1.6; color: var(--accent); }
+
+/* 모임 안 페이지(발제·질문·느낌·문장) */
+.roomtabs { justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.roomtabs button { flex: 1; }
+.roomtabs small { font-weight: 400; color: var(--muted); }
+.pquote { font-family: var(--serif); padding-left: 14px; border-left: 2px solid var(--accent); }
+.quoterow { display: flex; gap: 8px; width: 100%; }
+.quoterow input { width: 90px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; font-size: 16px; }
+/* 댓글과 답글 */
+.thread { margin-top: 10px; display: grid; gap: 14px; }
+.thread .fform { margin: 0; }
+.thread .fc p { margin: 2px 0 0; }
+.tmeta { display: block; line-height: 1.5; }
+.tacts { display: flex; gap: 14px; }
+.tacts button { min-height: 30px; font-size: 12.5px; font-weight: 600; }
+.tacts button.muted { font-weight: 400; }
+.fcbody .fform { margin: 4px 0 6px; }
+.tchildren { display: grid; gap: 12px; margin-left: 36px; }
+.tchildren > button { justify-self: start; }
+.tmore { min-height: 32px; font-size: 13px; font-weight: 700; color: var(--accent); }

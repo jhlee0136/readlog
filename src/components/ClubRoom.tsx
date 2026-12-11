@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { KINDS, addPost, addReply, deletePost, deleteReply, fetchPosts, type Club, type Post, type PostKind } from '../clubs';
 import { inviteUrl } from '../invite';
 import { Avatar, ago } from './people';
-import Comments from './Comments';
-import ClubShelf, { type MyShelf } from './ClubShelf';
+import ClubThread from './ClubThread';
+import ClubShelf, { saveToShelf, type MyShelf } from './ClubShelf';
+import QuoteScanner from './QuoteScanner';
 import { Toggle } from './Toggles';
 
 interface Props {
@@ -24,7 +25,7 @@ function PostCard({ p, myId, isHost, isMember, onReply, onDeleteReply, onDelete 
   myId: string;
   isHost: boolean;
   isMember: boolean;
-  onReply: (body: string) => Promise<void>;
+  onReply: (body: string, parentId?: string) => Promise<void>;
   onDeleteReply: (id: string) => void;
   onDelete: () => void;
 }) {
@@ -41,13 +42,13 @@ function PostCard({ p, myId, isHost, isMember, onReply, onDeleteReply, onDelete 
           <strong>{mine ? '나' : p.author.name}</strong>
           <span className="muted small">{ago(p.at)}</span>
         </span>
-        <span className={`pkind ${p.kind}`}>{KINDS.find((k) => k.value === p.kind)?.label}</span>
+        {p.page && <span className="muted small">p.{p.page}</span>}
       </header>
 
       {hidden ? (
         <button className="spoiler" onClick={() => setRevealed(true)}>스포일러가 있는 글이에요. 눌러서 보기</button>
       ) : (
-        <p className="pbody">{p.body}</p>
+        <p className={p.kind === 'quote' ? 'pbody pquote' : 'pbody'}>{p.body}</p>
       )}
 
       <div className="pacts">
@@ -60,7 +61,7 @@ function PostCard({ p, myId, isHost, isMember, onReply, onDeleteReply, onDelete 
       </div>
 
       {open && (
-        <Comments comments={p.replies} myId={myId} ownerIsMe={isHost} canWrite={isMember} onSend={onReply} onDelete={onDeleteReply} />
+        <ClubThread replies={p.replies} myId={myId} isHost={isHost} canWrite={isMember} onSend={onReply} onDelete={onDeleteReply} />
       )}
     </article>
   );
@@ -70,7 +71,10 @@ function PostCard({ p, myId, isHost, isMember, onReply, onDeleteReply, onDelete 
 export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPrivate, onDelete }: Props) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [error, setError] = useState('');
-  const [kind, setKind] = useState<PostKind>('topic');
+  const [kind, setKind] = useState<PostKind>('topic'); // 지금 보는 페이지
+  const [page, setPage] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [saved, setSaved] = useState('');
   const [body, setBody] = useState('');
   const [spoiler, setSpoiler] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -149,12 +153,23 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
     const text = body.trim();
     if (!text || busy) return;
     setBusy(true);
-    if (await run(() => addPost(myId, club.id, { kind, body: text, spoiler }), '글을 올리지 못했어요.')) {
+    setSaved('');
+    const isQuote = kind === 'quote';
+    const at = isQuote && Number(page) > 0 ? Math.floor(Number(page)) : undefined;
+    if (await run(() => addPost(myId, club.id, { kind, body: text, spoiler, page: at }), '글을 올리지 못했어요.')) {
+      if (isQuote) {
+        await saveToShelf(club, shelf, text, at);
+        setSaved('문장을 수집했어요. 내 책장에도 담았어요.');
+      }
       setBody('');
+      setPage('');
       setSpoiler(false);
     }
     setBusy(false);
   };
+
+  const current = KINDS.find((k) => k.value === kind)!;
+  const shown = posts?.filter((p) => p.kind === kind);
 
   return (
     <div className="room">
@@ -207,6 +222,29 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
 
       {error && <p className="warn" role="alert">{error}</p>}
 
+      {!locked && (
+        <div className="sections roomtabs" role="group" aria-label="모임 페이지">
+          {KINDS.map((k) => {
+            const n = posts?.filter((p) => p.kind === k.value).length ?? 0;
+            return (
+              <button
+                key={k.value}
+                aria-pressed={kind === k.value}
+                onClick={() => {
+                  setKind(k.value);
+                  setBody('');
+                  setPage('');
+                  setSpoiler(false);
+                  setSaved('');
+                }}
+              >
+                {k.label}{n > 0 && <small> {n}</small>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {isMember ? (
         <form
           className="compose"
@@ -215,47 +253,63 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPr
             submit();
           }}
         >
-          <div className="vispick" role="group" aria-label="글 종류">
-            {KINDS.map((k) => (
-              <button key={k.value} type="button" aria-pressed={kind === k.value} onClick={() => setKind(k.value)}>{k.label}</button>
-            ))}
-          </div>
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder={KINDS.find((k) => k.value === kind)?.hint}
+            placeholder={current.hint}
             maxLength={2000}
             rows={3}
-            aria-label="글 쓰기"
+            aria-label={`${current.label} 쓰기`}
           />
+          {kind === 'quote' && (
+            <div className="quoterow">
+              <input type="number" min={1} value={page} onChange={(e) => setPage(e.target.value)} placeholder="쪽" aria-label="쪽" />
+              <button type="button" className="ghost" onClick={() => setScanning(true)}>사진에서 가져오기</button>
+            </div>
+          )}
           <div className="composerow">
             <Toggle label="스포일러" on={spoiler} onChange={setSpoiler} />
-            <button className="primary sm" disabled={!body.trim() || busy}>올리기</button>
+            <button className="primary sm" disabled={!body.trim() || busy || (kind === 'quote' && shelf.loading)}>
+              {kind === 'quote' ? '문장 수집' : '올리기'}
+            </button>
           </div>
+          {kind === 'quote' && <p className="muted small" role="status">{saved || '수집한 문장은 내 책장에도 담겨요.'}</p>}
         </form>
       ) : (
         !locked && <p className="muted small">모임에 참여하면 글과 댓글을 쓸 수 있어요.</p>
       )}
 
       {!locked && posts === null && <p className="muted">불러오는 중…</p>}
-      {!locked && posts?.length === 0 && !error && (
-        <div className="empty slim"><p>아직 올라온 글이 없어요.</p><p className="muted small">첫 발제나 질문을 남겨 보세요.</p></div>
+      {!locked && shown?.length === 0 && !error && (
+        <div className="empty slim">
+          <p>{kind === 'quote' ? '아직 수집한 문장이 없어요.' : `아직 올라온 ${current.label} 글이 없어요.`}</p>
+          <p className="muted small">{current.hint}.</p>
+        </div>
       )}
-      {!locked && posts?.map((p) => (
+      {!locked && shown?.map((p) => (
         <PostCard
           key={p.id}
           p={p}
           myId={myId}
           isHost={isHost}
           isMember={isMember}
-          onReply={async (text) => {
+          onReply={async (text, parentId) => {
             // 실패하면 입력한 댓글이 남도록 오류를 넘긴다
-            if (!(await run(() => addReply(myId, p.id, text), '댓글을 저장하지 못했어요.'))) throw new Error('reply');
+            if (!(await run(() => addReply(myId, p.id, text, parentId), '댓글을 저장하지 못했어요.'))) throw new Error('reply');
           }}
           onDeleteReply={(id) => run(() => deleteReply(id), '댓글을 지우지 못했어요.')}
           onDelete={() => run(() => deletePost(p.id), '글을 지우지 못했어요.')}
         />
       ))}
+      {scanning && (
+        <QuoteScanner
+          onClose={() => setScanning(false)}
+          onUse={(t) => {
+            setBody((b) => (b ? `${b} ${t}` : t));
+            setScanning(false);
+          }}
+        />
+      )}
     </div>
   );
 }

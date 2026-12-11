@@ -1,4 +1,4 @@
--- 함께 읽기: 비공개 모임 (참가 비밀번호)  (SQL Editor 에서 실행. 여러 번 실행해도 안전)
+-- 함께 읽기: 비공개 모임(참가 비밀번호), 댓글의 답글, 모임에서 문장 수집  (SQL Editor 에서 실행. 여러 번 실행해도 안전)
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -67,5 +67,13 @@ drop policy if exists "club replies read" on public.club_replies;
 create policy "club replies read" on public.club_replies for select to authenticated using (
   exists (select 1 from public.club_posts p where p.id = club_replies.post_id)
 );
+
+-- 댓글에 다는 답글 (한 단계). 댓글을 지우면 답글도 지워진다
+alter table public.club_replies add column if not exists parent_id uuid references public.club_replies on delete cascade;
+
+-- 모임에서 수집한 문장
+alter table public.club_posts add column if not exists page int check (page > 0);
+alter table public.club_posts drop constraint if exists club_posts_kind_check;
+alter table public.club_posts add constraint club_posts_kind_check check (kind in ('topic', 'question', 'feeling', 'quote'));
 
 notify pgrst, 'reload schema';

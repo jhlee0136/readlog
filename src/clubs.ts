@@ -36,12 +36,17 @@ export interface Club {
   posts: number;
 }
 
-export type PostKind = 'topic' | 'question' | 'feeling';
+export type PostKind = 'topic' | 'question' | 'feeling' | 'quote';
 export const KINDS: { value: PostKind; label: string; hint: string }[] = [
   { value: 'topic', label: '발제', hint: '함께 이야기할 주제를 던져 보세요' },
   { value: 'question', label: '질문', hint: '읽다가 궁금했던 것을 물어보세요' },
-  { value: 'feeling', label: '느낌', hint: '인상 깊은 문장이나 느낌을 나눠 보세요' },
+  { value: 'feeling', label: '느낌', hint: '읽으며 든 느낌을 나눠 보세요' },
+  { value: 'quote', label: '문장', hint: '책에서 마음에 든 문장을 옮겨 적어 보세요' },
 ];
+
+export interface Reply extends Comment {
+  parentId?: string; // 있으면 그 댓글의 답글
+}
 
 export interface Post {
   id: string;
@@ -49,15 +54,16 @@ export interface Post {
   kind: PostKind;
   body: string;
   spoiler: boolean;
+  page?: number; // 수집한 문장의 쪽
   at: string;
-  replies: Comment[];
+  replies: Reply[];
 }
 
 // club_members 때문에 clubs → profiles 길이 여러 개라 어떤 관계인지 (!...) 적어야 한다
 const CLUB = '*, host:profiles!clubs_host_id_fkey(handle, display_name, avatar_url), club_members(user_id), club_posts(count)';
 const POST =
   '*, profiles!club_posts_user_id_fkey(handle, display_name, avatar_url),' +
-  ' club_replies(id, body, created_at, user_id, profiles!club_replies_user_id_fkey(handle, display_name, avatar_url))';
+  ' club_replies(id, parent_id, body, created_at, user_id, profiles!club_replies_user_id_fkey(handle, display_name, avatar_url))';
 
 export async function fetchClubs(): Promise<Club[]> {
   const { data, error } = await db().from('clubs').select(CLUB).order('created_at', { ascending: false }).limit(100);
@@ -151,14 +157,21 @@ export async function fetchPosts(clubId: string): Promise<Post[]> {
     kind: p.kind,
     body: p.body,
     spoiler: p.spoiler,
+    page: p.page ?? undefined,
     at: p.created_at,
     replies: [...(p.club_replies ?? [])]
       .sort((a: Row, z: Row) => String(a.created_at).localeCompare(String(z.created_at)))
-      .map((r: Row) => ({ id: r.id, body: r.body, createdAt: r.created_at, author: toOwner(r.user_id, one(r.profiles)) })),
+      .map((r: Row) => ({
+        id: r.id,
+        parentId: r.parent_id ?? undefined,
+        body: r.body,
+        createdAt: r.created_at,
+        author: toOwner(r.user_id, one(r.profiles)),
+      })),
   }));
 }
 
-export async function addPost(uid: string, clubId: string, v: { kind: PostKind; body: string; spoiler: boolean }) {
+export async function addPost(uid: string, clubId: string, v: { kind: PostKind; body: string; spoiler: boolean; page?: number }) {
   check(await db().from('club_posts').insert({ club_id: clubId, user_id: uid, ...v }));
 }
 
@@ -166,8 +179,12 @@ export async function deletePost(id: string) {
   check(await db().from('club_posts').delete().eq('id', id));
 }
 
-export async function addReply(uid: string, postId: string, body: string) {
-  check(await db().from('club_replies').insert({ post_id: postId, user_id: uid, body: body.trim().slice(0, 500) }));
+export async function addReply(uid: string, postId: string, body: string, parentId?: string) {
+  check(
+    await db()
+      .from('club_replies')
+      .insert({ post_id: postId, user_id: uid, body: body.trim().slice(0, 500), parent_id: parentId ?? null }),
+  );
 }
 
 export async function deleteReply(id: string) {
