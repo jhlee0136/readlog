@@ -237,18 +237,29 @@ const MESSAGES =
   '*, sender:profiles!messages_sender_id_fkey(handle, display_name, avatar_url),' +
   ' recipient:profiles!messages_recipient_id_fkey(handle, display_name, avatar_url)';
 
+/** 내가 지운 대화: 상대 → 어느 시각까지 지웠는지 */
+async function fetchClears(uid: string): Promise<Map<string, number>> {
+  const { data, error } = await db().from('dm_clears').select('partner_id, cleared_at').eq('user_id', uid);
+  if (error) console.error(error.message); // 못 읽어도 메시지는 보여 준다
+  return new Map(((data ?? []) as Row[]).map((r) => [r.partner_id, Date.parse(r.cleared_at)]));
+}
+
 async function fetchThreads(uid: string): Promise<Thread[]> {
-  const { data, error } = await db()
-    .from('messages')
-    .select(MESSAGES)
-    .or(`sender_id.eq.${uid},recipient_id.eq.${uid}`)
-    .order('created_at', { ascending: false })
-    .limit(500);
+  const [{ data, error }, cleared] = await Promise.all([
+    db()
+      .from('messages')
+      .select(MESSAGES)
+      .or(`sender_id.eq.${uid},recipient_id.eq.${uid}`)
+      .order('created_at', { ascending: false })
+      .limit(500),
+    fetchClears(uid),
+  ]);
   if (error) throw new Error(error.message);
   const map = new Map<string, Thread>(); // 최근 대화가 앞
   for (const m of (data ?? []) as unknown as Row[]) {
     const mine = m.sender_id === uid;
     const pid: string = mine ? m.recipient_id : m.sender_id;
+    if (Date.parse(m.created_at) <= (cleared.get(pid) ?? -Infinity)) continue;
     const t = map.get(pid) ?? { partner: toOwner(pid, one(mine ? m.recipient : m.sender)), messages: [], unread: 0 };
     t.messages.unshift({ id: m.id, mine, body: m.body, at: m.created_at, read: !!m.read_at });
     if (!mine && !m.read_at) t.unread += 1;
@@ -317,7 +328,19 @@ export function useMessages(me: Me | null) {
     [me, load],
   );
 
+  /** 이 사람과의 대화를 내 화면에서 지운다. 새 메시지가 오면 그때부터 다시 보인다 */
+  const remove = useCallback(
+    async (partner: string) => {
+      const last = threads.find((t) => t.partner.id === partner)?.messages.slice(-1)[0];
+      if (!me || !last) return;
+      check(await db().from('dm_clears').upsert({ user_id: me.id, partner_id: partner, cleared_at: last.at }, { onConflict: 'user_id,partner_id' }));
+      setThreads((p) => p.filter((t) => t.partner.id !== partner));
+      await load();
+    },
+    [me, threads, load],
+  );
+
   const unread = useMemo(() => threads.reduce((s, t) => s + t.unread, 0), [threads]);
 
-  return { threads, unread, error, send, markRead, load };
+  return { threads, unread, error, send, markRead, load, remove };
 }

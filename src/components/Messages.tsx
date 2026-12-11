@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Owner } from '../db';
 import type { useMessages } from '../social';
 import { Avatar, ago } from './people';
+import SwipeRow from './SwipeRow';
 
 interface Props {
   dm: ReturnType<typeof useMessages>;
@@ -17,12 +18,26 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 
 
 export default function Messages({ dm, partner, onOpen, onPerson, onExplore }: Props) {
   useBack(!!partner, () => onOpen(null));
+  const [swiped, setSwiped] = useState(''); // 삭제 버튼이 나와 있는 줄
+  const [failed, setFailed] = useState(false);
+  const remove = async (o: Owner) => {
+    if (!confirm(`${o.name}님과의 대화를 삭제할까요? 내 화면에서만 지워지고, 상대방에게는 남아요.`)) return setSwiped('');
+    setFailed(false);
+    try {
+      await dm.remove(o.id);
+    } catch (e) {
+      console.error(e);
+      setFailed(true);
+    }
+    setSwiped('');
+  };
   if (partner) return <Chat key={partner.id} dm={dm} partner={partner} onBack={() => onOpen(null)} onPerson={onPerson} />;
 
   return (
     <div className="dmlist">
       <h2 className="exh">메시지</h2>
       {dm.error && <p className="warn" role="alert">{dm.error}</p>}
+      {failed && <p className="warn" role="alert">삭제하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
       {!dm.error && dm.threads.length === 0 && (
         <div className="empty slim">
           <p>아직 주고받은 메시지가 없어요.</p>
@@ -33,7 +48,14 @@ export default function Messages({ dm, partner, onOpen, onPerson, onExplore }: P
       {dm.threads.map((t) => {
         const last = t.messages[t.messages.length - 1];
         return (
-          <button key={t.partner.id} className={`dmrow ${t.unread ? 'unread' : ''}`} onClick={() => onOpen(t.partner)}>
+          <SwipeRow
+            key={t.partner.id}
+            open={swiped === t.partner.id}
+            onOpen={(on) => setSwiped(on ? t.partner.id : '')}
+            onDelete={() => remove(t.partner)}
+            label={`${t.partner.name}님과의 대화 삭제`}
+          >
+          <button className={`dmrow ${t.unread ? 'unread' : ''}`} onClick={() => onOpen(t.partner)}>
             <Avatar o={t.partner} />
             <span className="dmtext">
               <strong>{t.partner.name}</strong>
@@ -47,6 +69,7 @@ export default function Messages({ dm, partner, onOpen, onPerson, onExplore }: P
               {t.unread > 0 && <b aria-label={`안 읽은 메시지 ${t.unread}개`}>{t.unread}</b>}
             </span>
           </button>
+          </SwipeRow>
         );
       })}
     </div>

@@ -1315,3 +1315,10 @@ main > .today + .install { margin-top: 18px; }
   .dialog.swipeable { overscroll-behavior: contain; padding-top: 10px; }
   .dialog.swipeable::before { content: ''; flex: none; align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--muted); opacity: .45; }
 }
+
+/* 메시지 목록: 왼쪽으로 밀면 삭제 */
+.swiperow { overflow: hidden; border-bottom: 1px solid var(--line); }
+.swipeinner { position: relative; transition: transform .2s ease; touch-action: pan-y; }
+.swiperow .dmrow { border-bottom: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.swipedel { position: absolute; top: 0; bottom: 0; left: 100%; width: 84px; border: 0; background: #b23a48; color: #fff; font-size: 15px; font-weight: 600; }
+.swipeinner:has(.swipedel:focus-visible) { transform: translateX(-84px) !important; }
