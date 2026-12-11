@@ -1099,3 +1099,8 @@ input[type="date"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: bor
   .dialog.addbook { height: 100vh; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; padding-top: calc(24px + env(safe-area-inset-top)); }
   .addbook .actions { margin-top: auto; }
 }
+
+/* 책 정보 쪽의 저장 버튼 */
+.page .savebtn { flex: none; align-self: stretch; }
+.page .savebtn:disabled { background: var(--accent); color: #fff; }
+[data-theme='night'] .page .savebtn:disabled { background: var(--green); color: #fffbe9; }

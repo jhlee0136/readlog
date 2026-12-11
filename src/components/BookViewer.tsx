@@ -57,6 +57,19 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
   closeRef.current = close;
   useBack(true, close);
 
+  // 바꾼 내용은 바로바로 저장되지만, 저장했다는 것이 보이도록 '저장' 버튼을 둔다: 누르면 알려 주고 책을 덮는다
+  const [saved, setSaved] = useState(false);
+  const save = () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (dirty) saveReview();
+    setSaved(true);
+  };
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => closeRef.current(), 800);
+    return () => clearTimeout(t);
+  }, [saved]);
+
   useEffect(() => {
     const t1 = setTimeout(() => setStage('cover'), 40);
     const t2 = setTimeout(() => setArrived(true), 1040); // .book 이 움직이는 시간(1초)이 끝난 때
@@ -213,9 +226,6 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
               rows={3}
               aria-label="감상"
             />
-            <button className="stamp" onClick={saveReview} disabled={!dirty}>
-              {dirty ? '감상 저장' : r.review ? '저장됨' : '감상 저장'}
-            </button>
           </div>
         )
       ) : readOnly ? (
@@ -223,6 +233,12 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
       ) : (
         <button className="stamp wide" onClick={() => onUpdate({ endDate: todayStr() })}>
           다 읽었어요
+        </button>
+      )}
+
+      {!readOnly && !editPeriod && (
+        <button className="primary savebtn" onClick={save} disabled={saved} aria-live="polite">
+          {saved ? '저장했어요 ✓' : '저장'}
         </button>
       )}
 
