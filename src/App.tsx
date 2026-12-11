@@ -11,6 +11,7 @@ import { pendingInvite } from './invite';
 import Landing from './components/Landing';
 import TabIcon from './components/TabIcon';
 import Today from './components/Today';
+import ThemeToggle from './components/ThemeToggle';
 import Notifications from './components/Notifications';
 import NextMeetingCard from './components/NextMeetingCard';
 import InstallHint from './components/InstallHint';
@@ -164,6 +165,7 @@ function Main({ me }: { me: Me | null }) {
             {dm.unread > 0 && <b aria-hidden="true">{dm.unread > 99 ? '99+' : dm.unread}</b>}
           </button>
         )}
+        <ThemeToggle />
         {me && (
           <div className="me">
             <button className="mebtn" onClick={() => setEditing(true)} aria-label="프로필 수정" title="프로필 수정">

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { signInWithGoogle } from '../auth';
 import { pendingInvite } from '../invite';
 import OpenOutside, { inApp } from './OpenOutside';
+import ThemeToggle from './ThemeToggle';
 
 // 보여 주기용 책장. 저작권이 끝난 작품의 한 문장만 쓴다.
 const SAMPLES = [
@@ -39,7 +40,10 @@ export default function Landing() {
 
   return (
     <div className="landing">
-      <header className="lhead">읽은 책장</header>
+      <header className="lhead">
+        읽은 책장
+        <ThemeToggle />
+      </header>
 
       <main className="lhero">
         <div className="lintro">
