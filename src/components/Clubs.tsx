@@ -1,14 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createClub, deleteClub, fetchClubs, setMember, type Club } from '../clubs';
+import { createClub, deleteClub, fetchClubs, joinWithPassword, setMember, type Club } from '../clubs';
+import { clearInvite } from '../invite';
 import ClubForm from './ClubForm';
 import ClubRoom, { periodOf } from './ClubRoom';
 import type { MyShelf } from './ClubShelf';
 
 /** 함께 읽기: 모임 목록 ↔ 모임 방 */
-export default function Clubs({ myId, shelf }: { myId: string; shelf: MyShelf }) {
+interface Props {
+  myId: string;
+  shelf: MyShelf;
+  invite: string | null; // 참여 링크로 들어온 모임
+  onInviteUsed: () => void;
+}
+
+export default function Clubs({ myId, shelf, invite, onInviteUsed }: Props) {
   const [clubs, setClubs] = useState<Club[] | null>(null);
   const [error, setError] = useState('');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(invite);
+  useEffect(() => {
+    if (!invite) return;
+    clearInvite();
+    onInviteUsed();
+    // 처음 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
@@ -53,6 +68,11 @@ export default function Clubs({ myId, shelf }: { myId: string; shelf: MyShelf })
           shelf={shelf}
           onBack={() => open(null)}
           onMember={(on) => run(() => setMember(myId, current.id, on), on ? '참여하지 못했어요.' : '나가지 못했어요.')}
+          onJoinPrivate={async (password) => {
+            const ok = await joinWithPassword(current.id, password);
+            if (ok) await load();
+            return ok;
+          }}
           onDelete={() =>
             run(async () => {
               await deleteClub(current.id);
@@ -73,7 +93,9 @@ export default function Clubs({ myId, shelf }: { myId: string; shelf: MyShelf })
         <strong>{c.name}</strong>
         <span>{c.title}</span>
         <span>
-          {c.members.length}명 참여, 글 {c.posts}개{periodOf(c) && `, ${periodOf(c)}`}
+          {c.isPrivate && '비공개, '}{c.members.length}명 참여
+          {(!c.isPrivate || c.members.includes(myId)) && `, 글 ${c.posts}개`}
+          {periodOf(c) && `, ${periodOf(c)}`}
         </span>
       </span>
     </button>
@@ -83,6 +105,7 @@ export default function Clubs({ myId, shelf }: { myId: string; shelf: MyShelf })
     <div className="clubs">
       <button className="primary newclub" onClick={() => setCreating(true)}>+ 모임 만들기</button>
       {error && <p className="warn" role="alert">{error}</p>}
+      {openId && clubs !== null && !error && <p className="warn" role="alert">찾는 모임이 없어요. 삭제되었을 수 있어요.</p>}
       {clubs === null && <p className="muted">불러오는 중…</p>}
       {clubs?.length === 0 && !error && (
         <div className="empty slim">

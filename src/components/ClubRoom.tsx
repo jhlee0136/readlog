@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { KINDS, addPost, addReply, deletePost, deleteReply, fetchPosts, type Club, type Post, type PostKind } from '../clubs';
+import { inviteUrl } from '../invite';
 import { Avatar, ago } from './people';
 import Comments from './Comments';
 import ClubShelf, { type MyShelf } from './ClubShelf';
@@ -11,6 +12,7 @@ interface Props {
   shelf: MyShelf;
   onBack: () => void;
   onMember: (on: boolean) => Promise<void>;
+  onJoinPrivate: (password: string) => Promise<boolean>; // 비밀번호가 틀리면 false
   onDelete: () => Promise<void>;
 }
 
@@ -65,7 +67,7 @@ function PostCard({ p, myId, isHost, isMember, onReply, onDeleteReply, onDelete 
 }
 
 /** 모임 방: 소개 + 글(발제·질문·느낌) + 댓글 */
-export default function ClubRoom({ club, myId, shelf, onBack, onMember, onDelete }: Props) {
+export default function ClubRoom({ club, myId, shelf, onBack, onMember, onJoinPrivate, onDelete }: Props) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [error, setError] = useState('');
   const [kind, setKind] = useState<PostKind>('topic');
@@ -75,6 +77,44 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onDelete
   const isHost = club.host.id === myId;
   const isMember = club.members.includes(myId);
   const period = periodOf(club);
+  const locked = club.isPrivate && !isMember;
+  const [password, setPassword] = useState('');
+  const [joinMsg, setJoinMsg] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [shared, setShared] = useState('');
+
+  const join = async () => {
+    if (!password.trim() || joining) return;
+    setJoining(true);
+    setJoinMsg('');
+    try {
+      if (!(await onJoinPrivate(password.trim()))) setJoinMsg('비밀번호가 맞지 않아요.');
+    } catch (e) {
+      console.error(e);
+      setJoinMsg('참여하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+    setJoining(false);
+  };
+
+  // 휴대폰은 공유 창(카카오톡, 문자 등), 안 되면 링크 복사
+  const share = async () => {
+    const url = inviteUrl(club.id);
+    setShared('');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: club.name, text: `'${club.name}' 모임에서 함께 읽어요.`, url });
+        return;
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') return; // 공유 창을 그냥 닫음
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShared(club.isPrivate ? '링크를 복사했어요. 비밀번호는 따로 알려 주세요.' : '링크를 복사했어요.');
+    } catch {
+      setShared(`이 주소를 복사해 보내 주세요: ${url}`);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -87,9 +127,10 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onDelete
     }
   }, [club.id]);
 
+  // 참여하면 비공개 모임의 글이 보이므로 다시 읽는다
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, isMember]);
 
   // 바꾼 뒤에는 다시 읽어 온다. 실패하면 알려 주고 false
   const run = async (job: () => Promise<void>, fail: string) => {
@@ -125,23 +166,42 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onDelete
           <h2>{club.name}</h2>
           <p className="muted small">{club.title}{club.author && `, ${club.author}`}</p>
           <p className="muted small">
-            {isHost ? '내가' : `${club.host.name}님이`} 만든 모임, {club.members.length}명 참여{period && `, ${period}`}
+            {club.isPrivate && '비공개, '}{isHost ? '내가' : `${club.host.name}님이`} 만든 모임, {club.members.length}명 참여{period && `, ${period}`}
           </p>
         </div>
       </header>
       {club.intro && <p className="roomintro">{club.intro}</p>}
 
       <div className="roomacts">
+        {isMember && <button className="ghost share" onClick={share}>링크 보내기</button>}
         {isHost ? (
           <button className="link danger" onClick={() => confirm('모임을 삭제할까요? 모든 글과 댓글이 함께 지워져요.') && onDelete()}>
             모임 삭제
           </button>
         ) : isMember ? (
           <button className="ghost" onClick={() => confirm('이 모임에서 나갈까요?') && onMember(false)}>참여 중</button>
-        ) : (
+        ) : club.isPrivate ? null : (
           <button className="primary" onClick={() => onMember(true)}>모임 참여하기</button>
         )}
       </div>
+      {shared && <p className="muted small" role="status">{shared}</p>}
+
+      {locked && (
+        <form
+          className="lockform"
+          onSubmit={(e) => {
+            e.preventDefault();
+            join();
+          }}
+        >
+          <p>비공개 모임이에요. 비밀번호를 입력하면 참여해서 이야기를 볼 수 있어요.</p>
+          <div className="inline">
+            <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="참가 비밀번호" aria-label="참가 비밀번호" maxLength={30} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+            <button className="primary" disabled={!password.trim() || joining}>{joining ? '확인 중…' : '참여하기'}</button>
+          </div>
+          {joinMsg && <p className="warn" role="alert">{joinMsg}</p>}
+        </form>
+      )}
 
       {isMember && <ClubShelf club={club} shelf={shelf} />}
 
@@ -174,14 +234,14 @@ export default function ClubRoom({ club, myId, shelf, onBack, onMember, onDelete
           </div>
         </form>
       ) : (
-        <p className="muted small">모임에 참여하면 글과 댓글을 쓸 수 있어요.</p>
+        !locked && <p className="muted small">모임에 참여하면 글과 댓글을 쓸 수 있어요.</p>
       )}
 
-      {posts === null && <p className="muted">불러오는 중…</p>}
-      {posts?.length === 0 && !error && (
+      {!locked && posts === null && <p className="muted">불러오는 중…</p>}
+      {!locked && posts?.length === 0 && !error && (
         <div className="empty slim"><p>아직 올라온 글이 없어요.</p><p className="muted small">첫 발제나 질문을 남겨 보세요.</p></div>
       )}
-      {posts?.map((p) => (
+      {!locked && posts?.map((p) => (
         <PostCard
           key={p.id}
           p={p}

@@ -952,3 +952,10 @@ input[type="date"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: bor
 .clubshelf { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .clubshelf p { margin: 0; min-width: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
 .clubshelf button { flex: none; }
+.roomacts { align-items: center; gap: 12px; flex-wrap: wrap; }
+.roomacts .share { margin-right: auto; }
+.lockform { padding: 16px 0; border-top: 1px solid var(--line); }
+.lockform p { margin: 0 0 10px; line-height: 1.6; }
+.lockform .inline input { flex: 1; min-width: 0; }
+.lockform .warn { margin: 10px 0 0; }
+.invited { margin: 0 0 12px; font-weight: 600; line-height: 1.6; color: var(--accent); }

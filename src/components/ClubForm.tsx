@@ -18,6 +18,8 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
   const [intro, setIntro] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
+  const [isPrivate, setPrivate] = useState(false);
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -48,7 +50,8 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
     setBusy(false);
   };
 
-  const canSave = !!book && !!name.trim() && (!start || !end || end >= start) && !busy;
+  const passwordOk = !isPrivate || password.trim().length >= 4;
+  const canSave = !!book && !!name.trim() && (!start || !end || end >= start) && passwordOk && !busy;
 
   return (
     <div className="overlay" onClick={onCancel}>
@@ -60,7 +63,7 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
           if (!canSave) return;
           setBusy(true);
           try {
-            await onCreate({ ...book, name: name.trim(), intro: intro.trim(), start, end });
+            await onCreate({ ...book, name: name.trim(), intro: intro.trim(), start, end, isPrivate, password: password.trim() });
           } catch (err) {
             console.error(err);
             setMsg('모임을 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -133,6 +136,22 @@ export default function ClubForm({ onCancel, onCreate }: Props) {
             <input type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
           </label>
         </div>
+
+        <div className="visfield">
+          <span>참여 방식</span>
+          <div className="vispick" role="group" aria-label="참여 방식">
+            <button type="button" aria-pressed={!isPrivate} onClick={() => setPrivate(false)}>오픈 모임</button>
+            <button type="button" aria-pressed={isPrivate} onClick={() => setPrivate(true)}>비공개 모임</button>
+          </div>
+        </div>
+        {isPrivate ? (
+          <label>
+            참가 비밀번호 (4자 이상)
+            <input value={password} onChange={(e) => setPassword(e.target.value)} maxLength={30} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+          </label>
+        ) : (
+          <p className="muted small">누구나 참여하고 글을 볼 수 있어요.</p>
+        )}
 
         <div className="actions">
           <button type="button" className="link" onClick={onCancel}>취소</button>

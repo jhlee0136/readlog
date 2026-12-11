@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { signInWithGoogle } from '../auth';
+import { pendingInvite } from '../invite';
 
 // 보여 주기용 책장. 저작권이 끝난 작품의 한 문장만 쓴다.
 const SAMPLES = [
@@ -78,6 +79,7 @@ export default function Landing() {
         </div>
 
         <div className="lstart">
+          {pendingInvite() && <p className="invited">함께 읽기 모임에 초대받았어요. 로그인하면 바로 모임으로 들어가요.</p>}
           {inApp && <p className="warn">앱 안에서는 구글 로그인이 막혀요. 메뉴에서 Safari나 Chrome으로 열어 주세요.</p>}
           <button className="gbtn" onClick={go} disabled={busy}>
             <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">

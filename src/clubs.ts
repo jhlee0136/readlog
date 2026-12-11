@@ -31,6 +31,7 @@ export interface Club {
   intro: string;
   start?: string;
   end?: string;
+  isPrivate: boolean; // 비밀번호를 넣어야 참여하고 글을 볼 수 있다
   members: string[]; // 참여자 id
   posts: number;
 }
@@ -72,6 +73,7 @@ export async function fetchClubs(): Promise<Club[]> {
     intro: c.intro,
     start: c.start_date ?? undefined,
     end: c.end_date ?? undefined,
+    isPrivate: !!c.is_private,
     members: (c.club_members ?? []).map((m: Row) => m.user_id),
     posts: one(c.club_posts)?.count ?? 0,
   }));
@@ -86,6 +88,8 @@ export interface NewClub {
   intro: string;
   start: string;
   end: string;
+  isPrivate: boolean;
+  password: string; // 비공개 모임만
 }
 
 export async function createClub(uid: string, v: NewClub): Promise<string> {
@@ -101,11 +105,27 @@ export async function createClub(uid: string, v: NewClub): Promise<string> {
       intro: v.intro,
       start_date: v.start || null,
       end_date: v.end || null,
+      is_private: v.isPrivate,
     })
     .select('id')
     .single();
   if (error) throw new Error(error.message);
-  return data.id as string;
+  const id = data.id as string;
+  if (v.isPrivate) {
+    const set = await db().rpc('set_club_password', { p_club: id, p_password: v.password });
+    if (set.error) {
+      await deleteClub(id); // 비밀번호 없는 비공개 모임은 아무도 못 들어오므로 남기지 않는다
+      throw new Error(set.error.message);
+    }
+  }
+  return id;
+}
+
+/** 비공개 모임 참여. 비밀번호가 틀리면 false */
+export async function joinWithPassword(clubId: string, password: string): Promise<boolean> {
+  const { data, error } = await db().rpc('join_club', { p_club: clubId, p_password: password });
+  if (error) throw new Error(error.message);
+  return data === true;
 }
 
 export async function deleteClub(id: string) {

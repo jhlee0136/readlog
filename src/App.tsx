@@ -6,6 +6,7 @@ import { useLikedQuotes, useMessages, usePublicQuotes } from './social';
 import { useProfile } from './profile';
 import { fetchFollowCounts, type Owner } from './db';
 import { signOut, useAuth, type Me } from './auth';
+import { pendingInvite } from './invite';
 import Landing from './components/Landing';
 import TabIcon from './components/TabIcon';
 import Today from './components/Today';
@@ -32,7 +33,9 @@ export default function App() {
 
 function Main({ me }: { me: Me | null }) {
   const { items, add, update, remove, loading, error, clearError } = useReadings(me);
-  const [tab, setTab] = useState<Tab>('today');
+  // 모임 참여 링크로 들어오면 바로 그 모임으로
+  const [invite, setInvite] = useState(() => (me ? pendingInvite() : null));
+  const [tab, setTab] = useState<Tab>(invite ? 'explore' : 'today');
   const explore = useExplore(me, tab === 'explore');
   const [open, setOpen] = useState<{ id: string; mine: boolean } | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
@@ -199,6 +202,8 @@ function Main({ me }: { me: Me | null }) {
             onMyShelf={() => go('shelf')}
             onOpenMine={openMine}
             shelf={{ items, loading, add, update, open: openMine }}
+            invite={invite}
+            onInviteUsed={() => setInvite(null)}
             onMessage={(to) => {
               go('dm');
               setChatWith(to);
