@@ -1,4 +1,5 @@
 import { useBack } from './back';
+import { useBadge } from './badge';
 import { useEffect, useState } from 'react';
 import { useReadings } from './store';
 import { useExplore } from './community';
@@ -71,6 +72,10 @@ function Main({ me }: { me: Me | null }) {
   const quotes = usePublicQuotes(me, tab === 'explore', myName);
   const dm = useMessages(me);
   const noti = useNotifications(me?.id ?? null);
+  useBadge(me && noti.ready ? noti.unread + dm.unread : null, () => {
+    noti.load();
+    dm.load();
+  });
   const liked = useLikedQuotes(me, tab === 'today');
   const [chatWith, setChatWith] = useState<Owner | null>(null);
   const [editing, setEditing] = useState(false);

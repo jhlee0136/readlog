@@ -319,5 +319,5 @@ export function useMessages(me: Me | null) {
 
   const unread = useMemo(() => threads.reduce((s, t) => s + t.unread, 0), [threads]);
 
-  return { threads, unread, error, send, markRead };
+  return { threads, unread, error, send, markRead, load };
 }
