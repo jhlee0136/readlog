@@ -140,7 +140,7 @@ export default function ProfileDialog({ profile, first, onSave, onClose, onSignO
           ID
           <div className="idfield">
             <span>@</span>
-            <input autoFocus value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="my_bookshelf" maxLength={20} autoCapitalize="off" spellCheck={false} />
+            <input autoFocus={first} value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="my_bookshelf" maxLength={20} autoCapitalize="off" spellCheck={false} />
           </div>
           <small className="hint">{hint}</small>
         </label>
