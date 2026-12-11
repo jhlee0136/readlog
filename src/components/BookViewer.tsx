@@ -7,6 +7,7 @@ import QuoteScanner from './QuoteScanner';
 import QuotePager from './QuotePager';
 import PeriodEdit from './PeriodEdit';
 import Progress from './Progress';
+import { PUBLIC_NOTICE, publicBlock } from '../quoteRules';
 
 interface Props {
   reading: Reading;
@@ -92,6 +93,9 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
     return () => clearTimeout(t);
   }, [arrived, coverReady]);
 
+  const blocked = publicBlock(quote, r.quotes); // 새 문장을 공개할 수 없는 이유
+  const willPublic = isPublic && !blocked;
+
   const addQuote = () => {
     const text = quote.trim();
     if (!text) return;
@@ -104,9 +108,9 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
           text,
           page: page ? Number(page) : undefined,
           createdAt: todayStr(),
-          isPublic,
+          isPublic: willPublic,
           note: thought || undefined,
-          notePublic: !!thought && isPublic && notePublic,
+          notePublic: !!thought && willPublic && notePublic,
         },
       ],
     });
@@ -335,11 +339,12 @@ export default function BookViewer({ reading: r, onClose, onUpdate, onDelete, re
                   )}
                   {showVisibility && (
                     <div className="toggles">
-                      <Toggle label="문장 공개" on={isPublic} onChange={setPublic} />
-                      {note.trim() && <Toggle label="생각 공개" on={isPublic && notePublic} onChange={setNotePublic} disabled={!isPublic} />}
+                      <Toggle label="문장 공개" on={willPublic} onChange={setPublic} disabled={!!blocked} />
+                      {note.trim() && <Toggle label="생각 공개" on={willPublic && notePublic} onChange={setNotePublic} disabled={!willPublic} />}
                     </div>
                   )}
-                  {showVisibility && isPublic && (r.visibility ?? 'private') === 'private' && (
+                  {showVisibility && quote.trim() && (blocked || willPublic) && <p className="pubhint">{blocked || PUBLIC_NOTICE}</p>}
+                  {showVisibility && willPublic && (r.visibility ?? 'private') === 'private' && (
                     <p className="pubhint">책이 비공개라 아직 나만 볼 수 있어요. 책 정보 쪽에서 책 공개를 바꿔 주세요.</p>
                   )}
                 </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Quote } from '../types';
 import { Toggle } from './Toggles';
 import ShareCard from './ShareCard';
+import { PUBLIC_MAX_LEN, PUBLIC_NOTICE, publicBlock } from '../quoteRules';
 
 interface Props {
   quotes: Quote[];
@@ -35,6 +36,9 @@ export default function QuotePager({ book, quotes, readOnly, onDelete, onChange,
 
   const i = Math.max(0, Math.min(index, quotes.length - 1));
   const q = quotes[i];
+  const blocked = q && !q.isPublic ? publicBlock(q.text, quotes.filter((x) => x.id !== q.id)) : '';
+  // 공개한 문장을 길게 고치면 비공개로 바뀐다
+  const tooLong = !!q?.isPublic && draft.text.trim().length > PUBLIC_MAX_LEN && draft.text.trim() !== q.text;
 
   const go = (n: number) => {
     if (n < 0 || n >= quotes.length) return;
@@ -85,6 +89,7 @@ export default function QuotePager({ book, quotes, readOnly, onDelete, onChange,
                   maxLength={1000}
                   aria-label="내 생각"
                 />
+                {tooLong && <p className="pubhint">{PUBLIC_MAX_LEN}자를 넘어서, 저장하면 나만 보기로 바뀌어요.</p>}
                 <div>
                   <input
                     type="number"
@@ -105,7 +110,8 @@ export default function QuotePager({ book, quotes, readOnly, onDelete, onChange,
                         text: draft.text.trim(),
                         page: Number(draft.page) > 0 ? Math.floor(Number(draft.page)) : undefined,
                         note: note || undefined,
-                        notePublic: note ? q.notePublic : false,
+                        isPublic: q.isPublic && !tooLong,
+                        notePublic: note && !tooLong ? q.notePublic : false,
                       });
                       setEditing(null);
                     }}
@@ -142,12 +148,13 @@ export default function QuotePager({ book, quotes, readOnly, onDelete, onChange,
             </div>
             {!readOnly && shareable && editing !== q.id && (
               <div className="toggles">
-                <Toggle label="문장 공개" on={!!q.isPublic} onChange={(v) => onChange({ ...q, isPublic: v, notePublic: v && q.notePublic })} />
+                <Toggle label="문장 공개" on={!!q.isPublic} disabled={!!blocked} onChange={(v) => onChange({ ...q, isPublic: v, notePublic: v && q.notePublic })} />
                 {q.note && (
                   <Toggle label="생각 공개" on={!!q.isPublic && !!q.notePublic} onChange={(v) => onChange({ ...q, notePublic: v })} disabled={!q.isPublic} />
                 )}
               </div>
             )}
+            {!readOnly && shareable && editing !== q.id && (blocked || q.isPublic) && <p className="pubhint">{blocked || PUBLIC_NOTICE}</p>}
             {!readOnly && shareable && q.isPublic && bookPrivate && <p className="pubhint">책이 비공개라 아직 나만 볼 수 있어요.</p>}
           </article>
         )}

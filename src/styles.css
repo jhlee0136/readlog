@@ -1322,3 +1322,7 @@ main > .today + .install { margin-top: 18px; }
 .swiperow .dmrow { border-bottom: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .swipedel { position: absolute; top: 0; bottom: 0; left: 100%; width: 84px; border: 0; background: #b23a48; color: #fff; font-size: 15px; font-weight: 600; }
 .swipeinner:has(.swipedel:focus-visible) { transform: translateX(-84px) !important; }
+
+/* 저작권 보호 제한 */
+.picklist button:disabled { opacity: .4; }
+.tgl:disabled { opacity: .45; }
