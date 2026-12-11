@@ -179,8 +179,11 @@ export default function AddBookDialog({ initialStart, initialEnd, onCancel, onSa
                   ? '다 읽은 날 하루만 달력에 보여요.'
                   : '이 기간이 달력에 보여요.'}
           </p>
-          {!start && !end && (
+          {!start && !end ? (
             <button type="button" onClick={() => setStart(todayStr())}>오늘부터 읽기</button>
+          ) : (
+            // 아이폰은 날짜 칸을 누르기만 해도 오늘이 들어가서, 한 번에 비우는 버튼이 필요하다
+            <button type="button" onClick={() => { setStart(''); setEnd(''); }}>날짜 지우기</button>
           )}
         </div>
 
